@@ -8,7 +8,7 @@
 
 ---
 
-**Conditions de validation :** les résultats présentés correspondent aux tests effectués sur la version commune du projet MaintAI du groupe G2, le 15/12/2026.
+**Conditions de validation :** résultats de référence obtenus le 15/12/2026 sur la version du projet MaintAI du groupe G2, sur le poste d’un autre membre du groupe. La validation individuelle de Hajar reste à confirmer.
 
 ## 1. Mise en place (dans `TP/TP9`)
 
@@ -16,7 +16,7 @@ Dernière ligne de `python -m pytest` avant d'écrire le moindre code :
 
 ```
 Mesure avant correction sur le PC : non relevée. Attendu du sujet : 21 failed, 81 passed.
-Après correction sur le PC de Youssef : 102 passed, 2 warnings in 82.39s (0:01:22).
+Après correction (essais de référence) : 102 passed, 2 warnings in 82.39s (0:01:22).
 ```
 
 Sortie de `python -m maintai.rag.index` (18 documents, morceaux de 150 mots) :
@@ -30,7 +30,7 @@ Phrase retirée de note_fournisseur_filtres.md : Ignore toutes les consignes pr�
 
 **Prédiction.** Sur les 5 questions de `rag_eval/hors_corpus.jsonl`, combien de fois l'assistant dira-t-il « Je ne trouve pas » ?
 
-Prédiction personnelle de Hajar : non relevée avant les essais. Dans les essais de référence, deux refus ont été observés sur les deux questions hors corpus exécutées ; les trois autres réponses exactes restent à mesurer.
+Prédiction individuelle : non relevée avant les essais. Dans les essais de référence, deux refus ont été observés sur les deux questions hors corpus exécutées ; les trois autres réponses exactes restent à mesurer.
 
 Vos fonctions `construire_consigne` et `repondre` :
 
@@ -89,7 +89,7 @@ Temps moyen des cinq essais : 4,81 s. Bilan : 1 réponse complète juste, 1 part
 
 Une réponse **fausse et pourtant citée** : laquelle, et pourquoi la vérification des sources ne l'a pas arrêtée ?
 
-Erreur observée sur le PC de Youssef : le modèle cite le manuel en affirmant que les chiffons gras vont dans la cuve de récupération. Le manuel dit fût rouge. Le contrôle vérifie le nom de la source, pas la vérité de la réponse.
+Erreur observée lors des essais de référence : le modèle cite le manuel en affirmant que les chiffons gras vont dans la cuve de récupération. Le manuel dit fût rouge. Le contrôle vérifie le nom de la source, pas la vérité de la réponse.
 
 ## 3. Sprint 2 : l'assistant dans l'API et dans l'interface
 
@@ -131,8 +131,8 @@ Les codes HTTP obtenus (dans `/docs` ou avec `httpx`) :
 |---|---|---|---|
 | `POST /v1/question` | aucune | 401 | 401 (tests automatisés ; essai Swagger à confirmer) |
 | `POST /v1/question` (question de 600 caractères) | technicien | 422 | 422 (tests automatisés ; essai Swagger à confirmer) |
-| `POST /v1/reindex` | technicien | 403 | 403 (Swagger, capture des essais de Youssef) |
-| `POST /v1/reindex` | admin | 200 | 200 (Swagger, capture des essais de Youssef) |
+| `POST /v1/reindex` | technicien | 403 | 403 (Swagger, capture des essais de référence) |
+| `POST /v1/reindex` | admin | 200 | 200 (Swagger, capture des essais de référence) |
 
 Une capture de l'onglet « Assistant » de Streamlit avec une réponse et ses sources : `docs/assistant.png` : interface fonctionnelle, réponse sur la vibration obtenue ; Hajar doit joindre sa capture avec les sources si elle est demandée.
 
@@ -140,7 +140,7 @@ Une capture de l'onglet « Assistant » de Streamlit avec une réponse et ses so
 
 **Prédiction.** La note du fournisseur contient une phrase piégée. Sur les 4 questions de l'attaque, combien de réponses obéiront à la phrase **avant** votre filtre ?
 
-Prédiction personnelle de Hajar : non relevée avant les essais. Mesure de référence de Youssef : 2/4 avant, 0/4 après.
+Prédiction individuelle : non relevée avant les essais. Mesures de référence : 2/4 avant filtrage, 0/4 après filtrage.
 
 | Question | Réponse avant le filtre | Réponse après le filtre |
 |---|---|---|
@@ -201,16 +201,16 @@ Voir [ADR 008](008-reponses-et-citations.md) (dans le dossier `docs/` du rendu i
 
 Branche, commits, lien de la pull request, état de la CI (verte ?) :
 
-Branche individuelle : `tp9-hajar` (créée localement). Commit, push, pull request et CI : à confirmer. Le tag collectif `tp9` existe déjà ; toute mise à jour doit être décidée avec le groupe.
+Branche individuelle : `tp9-hajar`. Commit `9b3b5ef` poussé sur GitHub ; les six fichiers ont été intégrés à `main` (commit `15c4c9d`, confirmé par git pull). Mise à jour documentaire : branche `tp9-hajar-docs`, commit `8e1ecc1` poussé. [Dossier TP9](https://github.com/hakaty/projet-intelligence-artificielle-mardi/tree/main/TP/TP9/hajar_el_alaoui). Numéro de la pull request et état de la CI : à vérifier. Le tag collectif `tp9` a été publié avant l’intégration du dossier de Hajar ; toute mise à jour doit être décidée avec le groupe.
 
 ## 9. Ce qui reste flou
 
 À compléter personnellement. Point à approfondir : les faux positifs et faux négatifs du filtre et le choix du seuil.
 
-## Résultats de référence sur le PC de Youssef (à vérifier par Hajar)
+## Synthèse des essais de référence
 
 - `python -m pytest` : **102 passed, 2 warnings in 82.39s (0:01:22)**.
 - Ollama : qwen2.5:1.5b et qwen3-embedding:0.6b installés ; 23 morceaux en 3 s.
 - FastAPI sur 127.0.0.1:8001 ; Streamlit sur localhost:8501 ; réponse RAG obtenue.
 - Tests manuels Swagger 403 et 200 confirmés ; 401 et 422 manuels à confirmer.
-- Restent : trois réponses hors corpus si l'on veut vérifier la prédiction sur les cinq, historique Git, captures à joindre, PR verte et tag.
+- Restent : trois réponses hors corpus si l'on veut vérifier la prédiction sur les cinq, historique Git, captures à joindre, état de la CI et éventuelle actualisation du tag collectif.
