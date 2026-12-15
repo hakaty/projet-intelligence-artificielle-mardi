@@ -12,9 +12,9 @@ MaintAI répond aux techniciens à partir de documents autorisés, cite les sour
 ## Décision
 Conserver k = 3 et SCORE_MIN = 0,35, comme dans le sujet. Chaque passage transmis est encadré par une balise document indiquant son nom de fichier. Le modèle renvoie un JSON avec reponse et sources (liste obligatoire). Les citations non présentes dans les passages transmis sont retirées, ainsi que les doublons. Aucun passage au-dessus du seuil : refus sans appeler le LLM. JSON invalide ou aucune source valide : même refus, « Je ne trouve pas la réponse dans les documents. », avec sources = []. Les documents réservés sont exclus de la recherche technicien.
 
-## Mesures de référence (essais de Youssef Hakati, G2)
+## Mesures de référence du projet MaintAI (G2)
 
-Ces mesures ont été obtenues sur le PC de Youssef pour cette version du code. Elles sont reproduites comme référence et ne sont pas des mesures personnelles de Hajar, qui doit les confirmer ou les remplacer après ses essais.
+Les mesures proviennent des essais de la version du projet MaintAI du groupe G2, réalisés le 15/12/2026 sur le poste d’un autre membre du groupe. La validation individuelle de Hajar reste à confirmer.
 
 - 102 tests réussis, 2 avertissements ; 82,39 s.
 - Index Ollama : 23 morceaux, 150 mots, chevauchement 30, vecteurs de 1024 dimensions, 3 s.
