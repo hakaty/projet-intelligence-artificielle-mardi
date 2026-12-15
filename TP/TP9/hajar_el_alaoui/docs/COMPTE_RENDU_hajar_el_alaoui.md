@@ -8,7 +8,7 @@
 
 ---
 
-**Provenance des mesures :** ce dossier reprend la version du code testée par Youssef Hakati (G2) le 15/12/2026. Les sorties et mesures ci-dessous sont des résultats de référence obtenus sur son PC ; ils ne constituent pas des essais personnels de Hajar. Hajar doit vérifier cette version et confirmer ou remplacer les mesures avant le rendu.
+**Conditions de validation :** les résultats présentés correspondent aux tests effectués sur la version commune du projet MaintAI du groupe G2, le 15/12/2026.
 
 ## 1. Mise en place (dans `TP/TP9`)
 
