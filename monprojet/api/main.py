@@ -3,8 +3,11 @@
 Lancement : python -m uvicorn monprojet.api.main:app --reload
 Documentation interactive : http://localhost:8000/docs
 """
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.orm import Session
 
 from monprojet.api.schemas import HealthOut, Token, UserOut
 from monprojet.api.security import (
@@ -13,14 +16,27 @@ from monprojet.api.security import (
     current_user,
     list_users,
     require_admin,
+    seed_users,
 )
+from monprojet.db import SessionLocal, get_db, init_db
 
 VERSION = "0.1.0"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Crée les tables et les comptes une seule fois, au démarrage."""
+    init_db()
+    with SessionLocal() as db:
+        seed_users(db)
+    yield
+
 
 app = FastAPI(
     title="Vehicle Counting API",
     version=VERSION,
     description="Comptage de véhicules avec YOLO pré-entraîné.",
+    lifespan=lifespan,
 )
 
 
@@ -31,14 +47,16 @@ def health() -> HealthOut:
 
 
 @app.post("/auth/token", response_model=Token)
-def login(form: OAuth2PasswordRequestForm = Depends()) -> Token:
+def login(
+    form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)
+) -> Token:
     """Connexion : email + mot de passe sont échangés contre un jeton JWT."""
-    user = authenticate(form.username, form.password)
+    user = authenticate(db, form.username, form.password)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Identifiants invalides"
         )
-    return Token(access_token=create_access_token(user))
+    return Token(access_token=create_access_token(user.email, user.role))
 
 
 @app.get("/v1/me", response_model=UserOut)
@@ -48,6 +66,9 @@ def me(user: UserOut = Depends(current_user)) -> UserOut:
 
 
 @app.get("/v1/admin/users", response_model=list[UserOut])
-def admin_users(admin: UserOut = Depends(require_admin)) -> list[UserOut]:
+def admin_users(
+    users: list[UserOut] = Depends(list_users),
+    admin: UserOut = Depends(require_admin),
+) -> list[UserOut]:
     """Supervision : liste des comptes, réservée au rôle admin."""
-    return list_users()
+    return users

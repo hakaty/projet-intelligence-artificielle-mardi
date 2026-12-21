@@ -2,7 +2,7 @@
 
 Mot de passe haché avec bcrypt (jamais stocké en clair), jeton JWT signé en HS256
 contenant sub / role / exp. Un jeton absent ou invalide donne 401 ; un jeton valide
-sans le rôle admin donne 403.
+sans le rôle admin donne 403. Les comptes sont lus dans la table SQLite.
 """
 from __future__ import annotations
 
@@ -13,8 +13,11 @@ import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from monprojet.api.schemas import Role, UserOut
+from monprojet.db import User, get_db
 
 SECRET_KEY = os.environ.get("JWT_SECRET", "dev-secret-a-changer-en-production")
 ALGORITHM = "HS256"
@@ -33,47 +36,52 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
-# Stockage temporaire : remplacé par la table User (SQLite) à l'étape 4.
-_USERS: dict[str, dict] = {
-    email: {
-        "id": index,
-        "email": email,
-        "role": role,
-        "hashed_password": hash_password("motdepasse123"),
-    }
-    for index, (email, role) in enumerate(
-        [("user@exemple.ma", Role.user), ("admin@exemple.ma", Role.admin)], start=1
-    )
-}
+def seed_users(db: Session) -> None:
+    """Insère les deux comptes de démonstration s'ils n'existent pas encore."""
+    for email, role in [
+        ("user@exemple.ma", Role.user),
+        ("admin@exemple.ma", Role.admin),
+    ]:
+        if db.scalar(select(User).where(User.email == email)) is None:
+            db.add(
+                User(
+                    email=email,
+                    hashed_password=hash_password("motdepasse123"),
+                    role=role.value,
+                )
+            )
+    db.commit()
 
 
-def authenticate(email: str, password: str) -> dict | None:
+def authenticate(db: Session, email: str, password: str) -> User | None:
     """Renvoie l'utilisateur si le couple email/mot de passe est correct."""
-    user = _USERS.get(email)
-    if user is None or not verify_password(password, user["hashed_password"]):
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or user.disabled or not verify_password(password, user.hashed_password):
         return None
     return user
 
 
-def list_users() -> list[UserOut]:
+def list_users(db: Session = Depends(get_db)) -> list[UserOut]:
     """Renvoie les comptes (sans les mots de passe hachés) pour l'admin."""
     return [
-        UserOut(id=user["id"], email=user["email"], role=user["role"])
-        for user in _USERS.values()
+        UserOut(id=user.id, email=user.email, role=Role(user.role))
+        for user in db.scalars(select(User))
     ]
 
 
-def create_access_token(user: dict) -> str:
+def create_access_token(email: str, role: str) -> str:
     """Crée un jeton signé : sub, role et date d'expiration."""
     payload = {
-        "sub": user["email"],
-        "role": user["role"].value,
+        "sub": email,
+        "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def current_user(token: str = Depends(oauth2_scheme)) -> UserOut:
+def current_user(
+    token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
+) -> UserOut:
     """Dépendance : décode le Bearer token et renvoie l'utilisateur (401 sinon)."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -83,12 +91,12 @@ def current_user(token: str = Depends(oauth2_scheme)) -> UserOut:
             detail="Jeton invalide ou expiré",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user = _USERS.get(payload.get("sub", ""))
-    if user is None:
+    user = db.scalar(select(User).where(User.email == payload.get("sub", "")))
+    if user is None or user.disabled:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Utilisateur inconnu"
         )
-    return UserOut(id=user["id"], email=user["email"], role=user["role"])
+    return UserOut(id=user.id, email=user.email, role=Role(user.role))
 
 
 def require_admin(user: UserOut = Depends(current_user)) -> UserOut:
