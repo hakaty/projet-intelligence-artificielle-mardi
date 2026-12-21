@@ -34,7 +34,8 @@ from monprojet.api.schemas import (
     Role,
     UserOut,
 )
-from monprojet.api.security import current_user
+from monprojet.api.ratelimit import rate_limit
+from monprojet.api.security import current_user, require_admin
 from monprojet.db import (
     DB_PATH,
     CountResult,
@@ -51,8 +52,11 @@ from monprojet.integrations import (
     list_cameras,
     rag_ask,
 )
+from monprojet.purge import purge_expired
 
-router = APIRouter(prefix="/v1", tags=["v1"])
+router = APIRouter(
+    prefix="/v1", tags=["v1"], dependencies=[Depends(rate_limit)]
+)
 MEDIA_DIR = DB_PATH.parent / "media"
 
 
@@ -184,6 +188,7 @@ def count_video_route(
     job.media_id = media.id
     db.commit()
     background_tasks.add_task(run_job, job_id, media.path, parsed_line, confidence)
+    background_tasks.add_task(purge_expired)
     return _job_out(db, job)
 
 
@@ -250,3 +255,9 @@ def camera_capture(
         return capture_camera(camera_id, duration)
     except IntegrationUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/admin/purge")
+def purge_now(admin: UserOut = Depends(require_admin)) -> dict[str, int]:
+    """Purge manuelle des médias de plus de 24 h (admin uniquement)."""
+    return {"deleted": purge_expired()}

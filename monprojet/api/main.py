@@ -20,6 +20,7 @@ from monprojet.api.security import (
     seed_users,
 )
 from monprojet.db import SessionLocal, get_db, init_db
+from monprojet.purge import purge_expired
 
 VERSION = "0.1.0"
 
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI):
     init_db()
     with SessionLocal() as db:
         seed_users(db)
+    purge_expired()
     yield
 
 
