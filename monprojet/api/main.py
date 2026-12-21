@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from monprojet.api.routes import router as v1_router
 from monprojet.api.schemas import HealthOut, Token, UserOut
 from monprojet.api.security import (
     authenticate,
@@ -38,6 +39,7 @@ app = FastAPI(
     description="Comptage de véhicules avec YOLO pré-entraîné.",
     lifespan=lifespan,
 )
+app.include_router(v1_router)
 
 
 @app.get("/health", response_model=HealthOut)
