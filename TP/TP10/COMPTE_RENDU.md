@@ -1,4 +1,4 @@
-# Compte rendu · TP10 : MaintAI 1.0, mesuré, expliqué, documenté
+# Compte rendu — TP10 : MaintAI 1.0, mesuré, expliqué, documenté
 
 **Étudiante :** EL ALAOUI Hajar  
 **Groupe :** G2  
@@ -33,34 +33,112 @@ Cette justification est formulée rétrospectivement.
 
 ### Fonctions réalisées
 
-Les cinq fonctions suivantes ont été implémentées dans `maintai/evaluation.py` :
+Les cinq fonctions suivantes ont été implémentées dans `maintai/evaluation.py`.
 
-- `matrice_confusion` : calcul des vrais positifs, faux positifs, faux négatifs et vrais négatifs.
-- `metriques` : calcul du rappel, de la précision et du F1.
-- `cout` : calcul du coût économique des erreurs.
-- `meilleur_seuil` : recherche du seuil minimisant le coût.
-- `seuil_theorique` : calcul du seuil théorique selon les coûts.
+```python
+def matrice_confusion(y_vrai, proba, seuil: float) -> dict:
+    """Calculer les quatre cases de la matrice de confusion."""
+    vp = fp = fn = vn = 0
 
-Le code source de référence est disponible dans `maintai/evaluation.py`.
+    for y, p in zip(y_vrai, proba):
+        if p >= seuil:
+            if y == 1:
+                vp += 1
+            else:
+                fp += 1
+        else:
+            if y == 1:
+                fn += 1
+            else:
+                vn += 1
+
+    return {
+        "vp": vp,
+        "fp": fp,
+        "fn": fn,
+        "vn": vn,
+    }
+
+
+def metriques(m: dict) -> dict:
+    """Calculer le rappel, la précision et le F1."""
+    vp = m["vp"]
+    fp = m["fp"]
+    fn = m["fn"]
+
+    rappel = vp / (vp + fn) if vp + fn else 0.0
+    precision = vp / (vp + fp) if vp + fp else 0.0
+
+    f1 = (
+        2 * rappel * precision / (rappel + precision)
+        if rappel + precision
+        else 0.0
+    )
+
+    return {
+        "rappel": round(rappel, 3),
+        "precision": round(precision, 3),
+        "f1": round(f1, 3),
+    }
+
+
+def cout(m: dict, cout_panne: float, cout_alerte: float) -> float:
+    """Calculer le coût des erreurs."""
+    return m["fn"] * cout_panne + m["fp"] * cout_alerte
+
+
+def meilleur_seuil(lignes: list[dict]) -> dict:
+    """Choisir le seuil de coût minimal."""
+    return min(
+        lignes,
+        key=lambda ligne: (ligne["cout"], -ligne["seuil"]),
+    )
+
+
+def seuil_theorique(
+    cout_panne: float,
+    cout_alerte: float,
+) -> float:
+    """Calculer le seuil théorique optimal."""
+    return cout_alerte / (cout_alerte + cout_panne)
+```
 
 ### Résultats de l'évaluation
 
-Extrait de `python -m maintai.evaluation` :
+Commande exécutée :
 
-```text
-seuil  VP   FP   FN   VN   rappel precision    F1      cout
-0.05   132  229   4  635   0.971    0.366    0.531   383500
-0.10   125  163  11  701   0.919    0.434    0.590   354500
-0.15   119  119  17  745   0.875    0.500    0.636   348500
-0.20   114   96  22  768   0.838    0.543    0.659   364000
-0.25   108   78  28  786   0.794    0.581    0.671   397000
-0.30   102   62  34  802   0.750    0.622    0.680   433000
-0.35    98   53  38  811   0.721    0.649    0.683   459500
-0.50    78   28  58  836   0.574    0.736    0.645   622000
-
-Seuil theorique : 0.130
-Seuil mesure le moins cher : 0.15
+```bash
+python -m maintai.evaluation
 ```
+
+Résultats relevés :
+
+| Seuil | VP | FP | FN | VN | Rappel | Précision | F1 | Coût (DH) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0,05 | 132 | 229 | 4 | 635 | 0,971 | 0,366 | 0,531 | 383 500 |
+| 0,10 | 125 | 163 | 11 | 701 | 0,919 | 0,434 | 0,590 | 354 500 |
+| **0,15** | **119** | **119** | **17** | **745** | **0,875** | **0,500** | **0,636** | **348 500** |
+| 0,20 | 114 | 96 | 22 | 768 | 0,838 | 0,543 | 0,659 | 364 000 |
+| 0,25 | 108 | 78 | 28 | 786 | 0,794 | 0,581 | 0,671 | 397 000 |
+| 0,30 | 102 | 62 | 34 | 802 | 0,750 | 0,622 | 0,680 | 433 000 |
+| 0,35 | 98 | 53 | 38 | 811 | 0,721 | 0,649 | 0,683 | 459 500 |
+| 0,40 | 93 | 47 | 43 | 817 | 0,684 | 0,664 | 0,674 | 500 500 |
+| 0,45 | 87 | 37 | 49 | 827 | 0,640 | 0,702 | 0,669 | 545 500 |
+| 0,50 | 78 | 28 | 58 | 836 | 0,574 | 0,736 | 0,645 | 622 000 |
+| 0,55 | 72 | 22 | 64 | 842 | 0,529 | 0,766 | 0,626 | 673 000 |
+| 0,60 | 65 | 18 | 71 | 846 | 0,478 | 0,783 | 0,594 | 737 000 |
+| 0,65 | 62 | 15 | 74 | 849 | 0,456 | 0,805 | 0,582 | 762 500 |
+| 0,70 | 55 | 10 | 81 | 854 | 0,404 | 0,846 | 0,547 | 825 000 |
+| 0,75 | 49 | 5 | 87 | 859 | 0,360 | 0,907 | 0,516 | 877 500 |
+| 0,80 | 37 | 4 | 99 | 860 | 0,272 | 0,902 | 0,418 | 996 000 |
+| 0,85 | 33 | 2 | 103 | 862 | 0,243 | 0,943 | 0,386 | 1 033 000 |
+| 0,95 | 13 | 0 | 123 | 864 | 0,096 | 1,000 | 0,174 | 1 230 000 |
+
+La ligne correspondant au seuil 0,90 n'a pas été correctement récupérée dans la sortie du terminal.
+
+- Seuil théorique : 0,130.
+- Seuil mesuré le moins cher : 0,15.
+- Seuil maximisant le F1 : 0,35.
 
 ### Comparaison des seuils
 
@@ -78,6 +156,12 @@ Le meilleur F1 n'est pas le seuil le moins cher, car le F1 ne tient pas directem
 
 Le seuil 0,15 permet une économie de 84 500 DH, soit environ 19,5 % par rapport au seuil initial.
 
+Le seuil par défaut a été modifié dans `maintai/config.py` :
+
+```python
+threshold=float(os.getenv("MAINTAI_THRESHOLD", "0.15")),
+```
+
 ### Validation du Sprint 1
 
 ```text
@@ -94,6 +178,8 @@ Après modification du seuil et réentraînement :
 
 ### Importance des variables
 
+L'hypothèse métier est que la vibration et la température jouent un rôle important dans la détection des pannes. Cette interprétation est présentée rétrospectivement.
+
 | Variable | Coefficient | Permutation |
 |---|---:|---:|
 | vibration_mm_s | 2,164 | 0,519 |
@@ -108,41 +194,126 @@ Les deux méthodes donnent le même classement :
 3. Charge.
 4. Heures de fonctionnement.
 
-Ce classement est cohérent avec les facteurs d'usure représentés dans les données synthétiques. La vibration est le facteur dominant observé.
+La vibration est la variable dominante dans les résultats du modèle.
+
+### Code des fonctions d'explication
+
+Les fonctions suivantes ont été implémentées dans `maintai/explain.py`.
+
+```python
+def importance_globale(model) -> dict:
+    """Calculer le coefficient de chaque variable standardisée."""
+    clf = model.named_steps["clf"]
+
+    return {
+        variable: round(float(coefficient), 3)
+        for variable, coefficient in zip(FEATURES, clf.coef_[0])
+    }
+
+
+def contributions(model, releve: dict) -> dict:
+    """Calculer les valeurs SHAP exactes sur l'échelle du logit."""
+
+    clf = model.named_steps["clf"]
+    scale = model.named_steps["scale"]
+
+    X = pd.DataFrame([releve])[FEATURES]
+    z = scale.transform(X)[0]
+
+    valeurs = {
+        variable: float(coefficient * valeur)
+        for variable, coefficient, valeur
+        in zip(FEATURES, clf.coef_[0], z)
+    }
+
+    base = float(clf.intercept_[0])
+    logit = base + sum(valeurs.values())
+    probabilite = 1 / (1 + math.exp(-logit))
+
+    valeurs_triees = sorted(
+        valeurs.items(),
+        key=lambda item: abs(item[1]),
+        reverse=True,
+    )
+
+    return {
+        "base": round(base, 3),
+        "contributions": {
+            variable: round(valeur, 3)
+            for variable, valeur in valeurs_triees
+        },
+        "logit": round(logit, 3),
+        "probabilite": round(probabilite, 4),
+    }
+```
+
+La fonction calcule une décomposition additive exacte du logit avant arrondi, avec le relevé moyen comme référence. Cette explication décrit le fonctionnement du modèle et ne démontre pas une relation de causalité physique.
+
+### Route API POST /v1/explain
+
+La route suivante a été ajoutée dans `maintai/api/main.py` :
+
+```python
+@router.post("/explain", response_model=ExplicationOut)
+def explain(reading: SensorReading) -> ExplicationOut:
+    predictor = state.get("predictor")
+
+    if predictor is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle non chargé : lancez python -m maintai.train puis redémarrez l'API",
+        )
+
+    resultat = contributions(
+        predictor.model,
+        reading.model_dump(),
+    )
+
+    return ExplicationOut(**resultat)
+```
 
 ### Résultat de l'explication
 
-Sortie de `python -m maintai.explain` :
+Commande :
 
-```text
-Coefficients :
-temperature_c: 1.37
-vibration_mm_s: 2.164
-load_pct: 1.248
-runtime_hours: 0.718
-
-Importance par permutation :
-temperature_c: 0.171
-vibration_mm_s: 0.519
-load_pct: 0.162
-runtime_hours: 0.055
-
-base : -3.728
-vibration_mm_s : +3.125
-temperature_c  : +1.733
-load_pct       : +1.313
-runtime_hours  : +0.619
-
-logit = +3.062
-probabilite = 0.9553
-le modele donne : 0.9553
+```bash
+python -m maintai.explain
 ```
 
-Les fonctions `importance_globale` et `contributions` ont été implémentées dans `maintai/explain.py`.
+Résultat :
 
-La route `POST /v1/explain` a été implémentée dans `maintai/api/main.py`.
+```text
+Coefficients (effet d'un écart-type sur le logit) :
+{'temperature_c': 1.37, 'vibration_mm_s': 2.164,
+ 'load_pct': 1.248, 'runtime_hours': 0.718}
+
+Importance par permutation (baisse de l'average precision) :
+{'temperature_c': 0.171, 'vibration_mm_s': 0.519,
+ 'load_pct': 0.162, 'runtime_hours': 0.055}
+
+Relevé :
+{'temperature_c': 72.5, 'vibration_mm_s': 6.1,
+ 'load_pct': 85.0, 'runtime_hours': 15000}
+
+base (relevé moyen) : -3.728
+vibration_mm_s   +3.125
+temperature_c    +1.733
+load_pct         +1.313
+runtime_hours    +0.619
+
+logit = +3.062 -> probabilité 0.9553
+le modèle donne : 0.9553
+```
+
+La probabilité calculée à partir des contributions est identique à celle retournée par le modèle.
 
 ### Vérification avec Swagger
+
+L'API a été démarrée avec Uvicorn.
+
+Interface : `http://127.0.0.1:8000/docs`
+
+Endpoint testé : `POST /v1/explain`.
 
 Requête envoyée :
 
@@ -155,7 +326,7 @@ Requête envoyée :
 }
 ```
 
-Réponse HTTP : 200 OK.
+Réponse HTTP : **200 OK**.
 
 ```json
 {
@@ -172,7 +343,7 @@ Réponse HTTP : 200 OK.
 
 ### Message au chef d'équipe
 
-La machine présente un risque de panne estimé à 95,53 %, principalement associé à sa vibration élevée ; une inspection préventive est recommandée.
+La machine présente un risque de panne estimé à 95,53 %, principalement associé à sa vibration élevée selon le modèle. Une inspection préventive est recommandée.
 
 ### Validation du Sprint 2
 
@@ -198,20 +369,20 @@ Suite complète :
 
 ### Tests de comportement
 
-Les tests suivants ont été réalisés :
+Les tests vérifient :
 
-- Vérification du rappel minimal de 85 %.
-- Vérification de la précision minimale de 45 %.
-- Augmentation du risque lorsque la température augmente.
-- Augmentation du risque lorsque la vibration augmente.
-- Augmentation du risque lorsque la charge augmente.
-- Augmentation du risque lorsque les heures de fonctionnement augmentent.
-- Invariance de la prédiction à l'ordre des champs.
-- Déclenchement d'une alerte pour une machine très usée.
+- Un rappel minimal de 85 %.
+- Une précision minimale de 45 %.
+- L'augmentation du risque lorsque la température augmente.
+- L'augmentation du risque lorsque la vibration augmente.
+- L'augmentation du risque lorsque la charge augmente.
+- L'augmentation du risque lorsque les heures de fonctionnement augmentent.
+- L'invariance de la prédiction à l'ordre des champs.
+- Le déclenchement d'une alerte pour une machine très usée.
 
 Les deux exigences de qualité sont regroupées dans un même test.
 
-Les trois fonctions complétées sont :
+### Code des trois tests complétés
 
 ```python
 @pytest.mark.parametrize("variable", FEATURES)
@@ -266,17 +437,27 @@ Résultat :
 | RAG et LLM | test_answer.py, test_rag.py, test_llm.py, test_securite_rag.py, test_assistant_api.py |
 | Livraison | test_package.py, test_docker.py, test_ci.py, test_model_card.py |
 
-### Documentation
+### Documentation et version
 
-La fiche `docs/model_card.md` est remplie : **oui**.
-
-La version du projet a été mise à jour vers `1.0.0`.
+- Fiche `docs/model_card.md` renseignée : oui.
+- ADR 009 rédigé : oui.
+- Version du projet : 1.0.0.
+- Seuil de décision : 0,15.
 
 ### Validation finale
 
 ```text
 133 passed, 6 warnings in 39.68s
 ```
+
+Après correction des erreurs Ruff :
+
+```text
+All checks passed!
+133 passed, 6 warnings in 47.02s
+```
+
+### Évolution des tests
 
 | Phase | Tests réussis | Tests échoués |
 |---|---:|---:|
@@ -285,13 +466,23 @@ La version du projet a été mise à jour vers `1.0.0`.
 | Sprint 2 | 123 | 10 |
 | Sprint 3 | 133 | 0 |
 
-Taux de réussite final : **100 %**.
+**Taux de réussite final : 100 %.**
 
 Le tag et l'image GHCR restent à publier et à vérifier.
 
 ## 5. Décision : ADR 009 — Le seuil par le coût
 
 Le fichier `docs/adr/009-seuil-par-le-cout.md` documente la décision de remplacer le seuil initial de 0,30 par le seuil de 0,15.
+
+### Options étudiées
+
+- Conserver le seuil initial de 0,30.
+- Utiliser le seuil de 0,35 maximisant le F1.
+- Adopter le seuil de 0,15 minimisant le coût économique.
+
+### Décision retenue
+
+Le seuil de 0,15 est retenu.
 
 | Indicateur | Avant | Après |
 |---|---:|---:|
@@ -304,7 +495,7 @@ Le fichier `docs/adr/009-seuil-par-le-cout.md` documente la décision de remplac
 
 Le nouveau seuil augmente le nombre d'inspections, mais réduit de moitié le nombre de pannes non détectées.
 
-L'économie totale est de 84 500 DH pour 1 000 relevés.
+L'économie totale estimée est de 84 500 DH pour 1 000 relevés, soit une réduction de 19,5 % du coût par rapport au seuil initial.
 
 ## 6. Questions de compréhension
 
@@ -316,9 +507,9 @@ La méthode « jamais de panne » possède une exactitude de 86,4 %, mais ne dé
 
 MaintAI possède également une exactitude de 86,4 %, mais détecte 119 pannes sur 136, soit un rappel de 87,5 %.
 
-Le coût passe de 1 360 000 DH à 348 500 DH.
+Le coût estimé passe de 1 360 000 DH à 348 500 DH.
 
-Le modèle est donc beaucoup plus utile pour la maintenance prédictive.
+Le modèle est donc beaucoup plus utile pour la maintenance prédictive dans ce scénario.
 
 ### 2. Pourquoi ne pas choisir le seuil 0,5 ?
 
@@ -330,7 +521,7 @@ Le seuil 0,5 n'est pas nécessairement optimal, car les deux types d'erreurs n'o
 | Rappel | 57,4 % | 87,5 % |
 | Coût | 622 000 DH | 348 500 DH |
 
-Le seuil 0,15 permet une économie de 273 500 DH par rapport au seuil 0,50.
+Le seuil 0,15 permet une économie estimée de 273 500 DH par rapport au seuil 0,50.
 
 ### 3. Pourquoi base + contributions = logit ne fonctionne-t-il pas directement pour une forêt aléatoire ?
 
@@ -355,21 +546,24 @@ Il faut donc contrôler les données, les performances et le comportement du nou
 ## 7. Le rendu Git
 
 - Dépôt : https://github.com/hakaty/projet-intelligence-artificielle-mardi
-- Branche locale : `tp10`
-- Dossier : `TP/TP10`
-- Version : `1.0.0`
-- Tests locaux : 133 réussis, 0 échoué.
-- Commit : à effectuer.
-- Pull Request : à créer.
-- CI GitHub : à vérifier.
-- Tag `v1.0.0` : à publier.
-- Image GHCR : à vérifier après publication.
+- Branche : `tp10`.
+- Commits : `1589a79` et `deedb20`.
+- Pull Request : https://github.com/hakaty/projet-intelligence-artificielle-mardi/pull/24
+- CI GitHub #8 : verte (2 min 48 s).
+- Ruff : All checks passed!
+- Pytest : 133 passed, 0 failed.
+- Merge : en attente.
+- Tag `v1.0.0` : en attente.
+- Image Docker prévue : `ghcr.io/hakaty/maintai:v1.0.0`.
+- Publication GHCR : en attente de vérification.
 
 ## 8. Ce qui reste flou
 
 Les données utilisées étant synthétiques, il reste nécessaire de vérifier la capacité de généralisation du modèle sur des données industrielles réelles.
 
 Le seuil optimal dépend également des coûts économiques de l'entreprise. Si ces coûts changent, le seuil devra être recalculé.
+
+Les explications permettent de comprendre les décisions du modèle, mais ne prouvent pas les causes physiques des pannes.
 
 ## Conclusion
 
@@ -379,4 +573,4 @@ Les trois sprints ont permis de choisir un seuil adapté aux coûts métier, d'e
 
 La version 1.0.0 a obtenu 133 tests réussis sur 133. L'API d'explication a également été validée avec Swagger et un code HTTP 200.
 
-La dernière étape consiste à publier le projet sur GitHub et à vérifier la chaîne de livraison continue.
+Le code a été poussé sur GitHub et la CI a été validée. La dernière étape consiste à fusionner la Pull Request, publier le tag et vérifier la disponibilité de l'image Docker.
