@@ -13,7 +13,6 @@ import pytest
 from maintai.config import FEATURES, get_settings
 from maintai.evaluation import matrice_confusion, metriques
 
-
 NORMAL = {
     "temperature_c": 60.0,
     "vibration_mm_s": 3.0,

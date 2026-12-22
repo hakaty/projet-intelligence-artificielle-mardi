@@ -28,7 +28,6 @@ from maintai.predict import Predictor
 from maintai.rag.answer import Reponse, ollama_reponse, repondre
 from maintai.rag.index import Embedder, Index, construire_index, ollama_embed
 
-
 state: dict = {}
 stats = RequestStats()
 

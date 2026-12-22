@@ -11,7 +11,6 @@ import joblib
 from maintai.config import get_settings
 from maintai.data import load_data, split
 
-
 SEUILS = [round(0.05 * i, 2) for i in range(1, 20)]
 
 
