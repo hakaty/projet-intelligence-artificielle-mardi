@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · maquette statique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600&amp;family=Overpass+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f6fa}
+[data-theme=jour]{--s0:#f4f6fa;--s1:#ffffff;--s2:#eef1f6;--s3:#e4e9f1;--ln:#dde3ec;--ls:#7d889c;--ink:#0d1424;--mut:#556079;--lane:#ffc531;--laneh:#ffd45e;--lanes:#ffc53140;--onlane:#1a1300;--lanek:#8a5a00;--car:#0369a1;--moto:#4d7c0f;--bus:#c2410c;--truck:#86198f;--cars:#0369a117;--motos:#4d7c0f17;--buss:#c2410c17;--trucks:#86198f17;--run:#1d4ed8;--ok:#047857;--ko:#c81e1e;--pend:#556079;--runs:#1d4ed814;--oks:#04785714;--kos:#c81e1e14;--pends:#55607914;--shsm:0 1px 2px rgba(13,20,36,0.06), 0 1px 3px rgba(13,20,36,0.08);--shmd:0 6px 20px -6px rgba(13,20,36,0.18);--shlg:0 24px 48px -16px rgba(13,20,36,0.28);--glow:0 8px 22px -8px rgba(240,180,0,0.6);--scrim:rgba(13,20,36,0.45)}
+[data-theme=nuit]{--s0:#0b0f17;--s1:#121826;--s2:#1a2233;--s3:#232d42;--ln:#263049;--ls:#5b6b8a;--ink:#eef2f8;--mut:#94a0b8;--lane:#ffc531;--laneh:#ffd45e;--lanes:#ffc5312e;--onlane:#1a1300;--lanek:#ffc531;--car:#67d4ff;--moto:#a3e635;--bus:#fb923c;--truck:#e879f9;--cars:#67d4ff24;--motos:#a3e63524;--buss:#fb923c24;--trucks:#e879f924;--run:#60a5fa;--ok:#34d399;--ko:#f87171;--pend:#94a0b8;--runs:#60a5fa24;--oks:#34d39924;--kos:#f8717124;--pends:#94a0b81f;--shsm:0 1px 2px rgba(0,0,0,0.4);--shmd:0 6px 20px -4px rgba(0,0,0,0.55);--shlg:0 24px 48px -12px rgba(0,0,0,0.7);--glow:0 8px 24px -6px rgba(255,197,49,0.45);--scrim:rgba(3,5,10,0.6)}
+@font-face{font-family:CyDot;src:local("Arial"),local("Helvetica"),local("Segoe UI"),local("Liberation Sans"),local("DejaVu Sans");unicode-range:U+00B7}
+.cy a{color:inherit}
+.cy button,.cy input,.cy textarea{font-family:inherit;color:inherit}
+.cy .nav:hover{background:var(--s2)}
+.cy .row:hover{background:var(--s2)}
+.cy .btnp:hover{background:var(--laneh)}
+.cy .btns:hover{background:var(--s2)}
+.cy :focus-visible{outline:2px solid var(--lane);outline-offset:2px}
+.cy input::placeholder,.cy textarea::placeholder{color:var(--mut)}
+@keyframes cyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cySlide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes cyFade{from{opacity:0}to{opacity:1}}
+@keyframes cyPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes cyDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes cyRing{0%{box-shadow:0 0 0 0 var(--lane)}100%{box-shadow:0 0 0 4px var(--lanes)}}
+@keyframes cyStripes{from{background-position:0 0}to{background-position:28.28px 0}}
+@keyframes cyPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
+@keyframes cyWave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes cyDots{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-5px);opacity:1}}
+@keyframes cyShimmer{from{background-position:-400px 0}to{background-position:400px 0}}
+.cy main>*:not(header){animation:cyIn 220ms cubic-bezier(.2,.8,.2,1) both}
+.cy main[data-anim=step]>*:not(header){animation-name:cySlide}
+.cy main>*:nth-child(3){animation-delay:40ms}.cy main>*:nth-child(4){animation-delay:80ms}.cy main>*:nth-child(5){animation-delay:120ms}.cy main>*:nth-child(n+6){animation-delay:160ms}
+.cy ol[aria-label="Étapes"] svg path{stroke-dasharray:24;animation:cyDraw 400ms 200ms ease-out both}
+.cy ol[aria-label="Étapes"] li[aria-current=step]>span{animation:cyRing 500ms 250ms ease-out both}
+.cy a,.cy button{transition:background-color 150ms,border-color 150ms,box-shadow 150ms,transform 150ms,opacity 150ms}
+.cy .btnp:active{transform:scale(.98)}
+.cy .stripes{background-size:28.28px 28.28px;animation:cyStripes 1s linear infinite}
+.cy .skel{border-radius:8px;background:linear-gradient(90deg,var(--s2) 0,var(--s3) 50%,var(--s2) 100%);background-size:800px 100%;animation:cyShimmer 1.4s linear infinite}
+@media (prefers-reduced-motion:reduce){.cy *,.cy *::before,.cy *::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Maquette statique (sans interactions) générée depuis maquette/sources/Connexion.dc.html -->
+
+
+<div class="cy" data-theme="jour" style="min-height:100vh;background:var(--s0);color:var(--ink);font-family:CyDot,Overpass,system-ui,sans-serif;font-size:15px;line-height:22px"><div style="min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+
+<section aria-label="Présentation" style="position:relative;overflow:hidden;background:#070a10;color:#eef2f8;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:48px">
+<svg aria-hidden="true" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;display:block"><rect width="640" height="360" fill="#070a10"></rect><path d="M272 0H368L640 360H0z" fill="#161c28"></path><path d="M272 0L0 360M368 0L640 360" stroke="#3a4458" stroke-width="2"></path><path d="M304 0L176 360M336 0L464 360" stroke="#566179" stroke-width="1.5" stroke-dasharray="10 14"></path><path d="M320 0V360" stroke="#c9d1df" stroke-width="2" stroke-dasharray="14 12" opacity=".55"></path><rect x="240" y="74" width="38" height="28" rx="5" fill="#2b3447"></rect><rect x="245" y="78" width="28" height="9" rx="3" fill="#3d4860"></rect><rect x="356" y="40" width="50" height="46" rx="5" fill="#2b3447"></rect><rect x="361" y="44" width="40" height="15" rx="3" fill="#3d4860"></rect><rect x="334" y="142" width="72" height="54" rx="5" fill="#2b3447"></rect><rect x="339" y="146" width="62" height="18" rx="3" fill="#3d4860"></rect><rect x="190" y="174" width="56" height="38" rx="5" fill="#2b3447"></rect><rect x="195" y="178" width="46" height="12" rx="3" fill="#3d4860"></rect><rect x="350" y="236" width="24" height="40" rx="5" fill="#2b3447"></rect><rect x="355" y="240" width="14" height="13" rx="3" fill="#3d4860"></rect><rect x="448" y="202" width="56" height="38" rx="5" fill="#2b3447"></rect><rect x="453" y="206" width="46" height="12" rx="3" fill="#3d4860"></rect><rect x="114" y="262" width="62" height="44" rx="5" fill="#2b3447"></rect><rect x="119" y="266" width="52" height="14" rx="3" fill="#3d4860"></rect><path d="M70 214H570" stroke="#ffc531" stroke-width="4" stroke-linecap="round"></path></svg>
+<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,16,0.92) 0%,rgba(7,10,16,0.8) 35%,rgba(7,10,16,0.78) 70%,rgba(7,10,16,0.5) 100%)"></div>
+<div style="position:relative;display:flex;align-items:center;gap:12px">
+<span style="width:36px;height:36px;border-radius:10px;background:#eef2f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px"><span style="width:16px;height:3px;border-radius:2px;background:#ffc531"></span><span style="width:16px;height:3px;border-radius:2px;background:#ffc531;opacity:.55"></span><span style="width:16px;height:3px;border-radius:2px;background:#ffc531;opacity:.25"></span></span>
+<span style="font-family:CyDot,Overpass,sans-serif;font-size:18px;font-weight:600">Comptage YOLO</span>
+</div>
+<div style="position:relative;display:flex;flex-direction:column;gap:24px;max-width:520px">
+<h1 style="margin:0;font-family:CyDot,Overpass,sans-serif;font-size:56px;line-height:60px;font-weight:600;letter-spacing:-0.03em">Comptez sans compter.</h1>
+<p style="margin:0;font-size:15px;line-height:24px;color:#94a0b8">Déposez une vidéo de carrefour, tracez une ligne : YOLO26n détecte, suit et compte chaque véhicule, par classe et par sens.</p>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-top:8px">
+<div style="display:flex;flex-direction:column;gap:4px;padding-top:16px;border-top:1px solid #263049"><span style="font-family:'Overpass Mono',monospace;font-size:28px;line-height:32px;font-weight:500">4</span><span style="font-size:13px;color:#94a0b8">classes COCO</span></div>
+<div style="display:flex;flex-direction:column;gap:4px;padding-top:16px;border-top:1px solid #263049"><span style="font-family:'Overpass Mono',monospace;font-size:28px;line-height:32px;font-weight:500">2</span><span style="font-size:13px;color:#94a0b8">sens de passage</span></div>
+<div style="display:flex;flex-direction:column;gap:4px;padding-top:16px;border-top:1px solid #263049"><span style="font-family:'Overpass Mono',monospace;font-size:28px;line-height:32px;font-weight:500">&lt; 1 min</span><span style="font-size:13px;color:#94a0b8">pour 2 min de vidéo</span></div>
+</div>
+</div>
+<p style="position:relative;margin:0;font-size:12px;color:#94a0b8">Module Applications intelligentes · S2 · sujet n°8</p>
+</section>
+
+<section aria-label="Connexion" style="display:flex;align-items:center;justify-content:center;padding:48px;background:var(--s1)">
+<form style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:8px">
+<h2 style="margin:0;font-family:CyDot,Overpass,sans-serif;font-size:40px;line-height:44px;font-weight:600;letter-spacing:-0.02em">Connexion</h2>
+<p style="margin:0;font-size:15px;color:var(--mut)">Accès réservé aux comptes créés par l’administrateur.</p>
+</div>
+
+
+
+<label style="display:flex;flex-direction:column;gap:8px">
+<span style="font-size:13px;font-weight:600">Adresse e-mail</span>
+<input type="email" value="hajar@commune-casa.ma" autocomplete="username" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 0px 16px; border-radius: 10px; background: var(--s1); font-size: 15px; outline: none; border: 1px solid var(--ls);">
+</label>
+
+<label style="display:flex;flex-direction:column;gap:8px">
+<span style="display:flex;justify-content:space-between;font-size:13px;font-weight:600">Mot de passe<span style="font-weight:400;color:var(--mut)">8 caractères min.</span></span>
+<span style="display:flex;align-items:center;gap:4px;padding:0 4px 0 16px;min-height:48px;border-radius:10px;background:var(--s1);border:1px solid var(--ls);">
+<input type="password" value="motdepasse26" autocomplete="current-password" style="flex: 1 1 0%; min-width: 0px; border: 0px; background: transparent; font-size: 15px; outline: none; min-height: 44px;">
+<button type="button" aria-label="Afficher le mot de passe" style="width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:var(--mut);display:flex;align-items:center;justify-content:center;cursor:pointer">
+
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+</span>
+</label>
+
+<a href="Main.dc.html" class="btnp" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:10px;background:var(--lane);color:var(--onlane);font-size:15px;font-weight:600;text-decoration:none;box-shadow:var(--glow)">Se connecter <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+
+<p style="margin:0;font-size:13px;line-height:20px;color:var(--mut)">Mot de passe oublié ? Demandez une réinitialisation à l’administrateur de la plateforme.</p>
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:24px;border-top:1px solid var(--ln);font-size:12px;color:var(--mut)">
+<span style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:99px;background:var(--ok)"></span>Service en ligne</span>
+<span style="font-family:'Overpass Mono',monospace">API v1 · YOLO26n · v3</span>
+</div>
+</form>
+</section>
+</div>
+</div>
+
+</body>
+</html>
