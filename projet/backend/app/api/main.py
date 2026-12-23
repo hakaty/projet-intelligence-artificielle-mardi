@@ -1,6 +1,6 @@
 """API de comptage de véhicules : point d'entrée FastAPI.
 
-Lancement : python -m uvicorn monprojet.api.main:app --reload
+Lancement : python -m uvicorn app.api.main:app --reload
 Documentation interactive : http://localhost:8000/docs
 """
 from contextlib import asynccontextmanager
@@ -9,9 +9,9 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
-from monprojet.api.routes import router as v1_router
-from monprojet.api.schemas import HealthOut, Token, UserOut
-from monprojet.api.security import (
+from app.api.routes import router as v1_router
+from app.api.schemas import HealthOut, Token, UserOut
+from app.api.security import (
     authenticate,
     create_access_token,
     current_user,
@@ -19,8 +19,8 @@ from monprojet.api.security import (
     require_admin,
     seed_users,
 )
-from monprojet.db import SessionLocal, get_db, init_db
-from monprojet.purge import purge_expired
+from app.db import SessionLocal, get_db, init_db
+from app.purge import purge_expired
 
 VERSION = "0.1.0"
 

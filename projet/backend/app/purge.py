@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, select
 
-from monprojet.db import CountResult, CountingJob, MediaFile, SessionLocal
+from app.db import CountResult, CountingJob, MediaFile, SessionLocal
 
 RETENTION_HOURS = 24
 

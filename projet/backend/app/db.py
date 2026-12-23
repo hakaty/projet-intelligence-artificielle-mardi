@@ -12,7 +12,7 @@ from pathlib import Path
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
-from monprojet.api.schemas import JobStatus, Role
+from app.api.schemas import JobStatus, Role
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = ROOT / "data" / "app.db"
