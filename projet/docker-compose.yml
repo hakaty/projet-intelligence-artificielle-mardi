@@ -1,0 +1,26 @@
+# Lancer tout le projet : cd projet && docker compose up --build
+# Membre 2 complète ce fichier au fil des livraisons (front, Nginx…).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    ports: ["8000:8000"]
+    volumes: ["media:/srv/backend/data"]   # vidéos purgées après 24 h
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    command: mlflow server --host 0.0.0.0 --port 5000
+    ports: ["5000:5000"]
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: ["qdrant:/qdrant/storage"]
+
+volumes:
+  media:
+  qdrant:

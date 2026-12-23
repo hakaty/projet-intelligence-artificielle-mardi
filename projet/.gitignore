@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+data/
+models/
+mlruns/
+*.mp4
+*.pt
+node_modules/
+frontend/dist/
