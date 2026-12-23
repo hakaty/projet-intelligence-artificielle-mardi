@@ -1,0 +1,13 @@
+video,classe,sens,nombre
+route1.mp4,voiture,sens_1,13
+route1.mp4,camion,sens_1,2
+route1.mp4,moto,sens_1,1
+route2.mp4,voiture,sens_1,33
+route2.mp4,moto,sens_1,2
+route2.mp4,camion,sens_1,1
+route3.mp4,voiture,sens_1,23
+route3.mp4,camion,sens_1,3
+route4.mp4,voiture,sens_2,10
+route4.mp4,bus,sens_1,1
+route5.mp4,bus,sens_1,2
+route5.mp4,bus,sens_2,2

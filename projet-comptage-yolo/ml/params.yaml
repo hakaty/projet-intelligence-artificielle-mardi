@@ -1,5 +1,21 @@
-# Paramètres suivis par DVC et MLflow (Membre 1)
-modele: yolo26n.pt          # comparé à yolo11n.pt et yolov8n.pt
-seuil_confiance: 0.40
-classes: [car, motorcycle, bus, truck]
-tracker: bytetrack.yaml
+# Tous les réglages au même endroit. Chaque valeur est enregistrée dans MLflow.
+modeles: [yolo26n.pt, yolo11n.pt, yolov8n.pt]
+imgsz: 640
+seuil: 0.25        # seuil de confiance pour accepter un véhicule
+saut: 1            # 1 = toutes les images, 2 = une image sur deux (plus rapide)
+tracker: config/bytetrack.yaml
+nb_images_eval: 200
+graine: 42
+# Ligne de comptage par vidéo : [x1, y1, x2, y2], entre 0 et 1.
+# Pour choisir : python -m scripts.grille data/videos/ma_video.mp4
+lignes:
+  demo.mp4: [0.5, 0.0, 0.5, 1.0]
+  route1.mp4: [0.0, 0.6, 1.0, 0.6]
+  route2.mp4: [0.0, 0.6, 1.0, 0.6]
+  route3.mp4: [0.2, 0.45, 1.0, 0.45]
+  route4.mp4: [0.0, 0.45, 1.0, 0.45]
+  route5.mp4: [0.0, 0.5, 0.75, 0.5]
+# Option BE14 : un rectangle de la route dont on connaît les vraies dimensions.
+# Coins : haut gauche, haut droite, bas droite, bas gauche.
+zones_vitesse:
+  demo.mp4: {points: [[0.0, 0.5], [1.0, 0.5], [1.0, 0.9], [0.0, 0.9]], largeur_m: 30, longueur_m: 7}

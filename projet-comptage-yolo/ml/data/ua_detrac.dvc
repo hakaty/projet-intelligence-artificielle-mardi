@@ -1,0 +1,6 @@
+outs:
+- md5: b482d5eaf21dfea46d8d2a5559cb03cf.dir
+  size: 56178295
+  nfiles: 3891
+  hash: md5
+  path: ua_detrac
