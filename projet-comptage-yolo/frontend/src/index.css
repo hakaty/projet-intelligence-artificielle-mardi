@@ -1,0 +1,129 @@
+@import 'tailwindcss';
+@import '@fontsource/overpass/400.css';
+@import '@fontsource/overpass/600.css';
+@import '@fontsource/overpass-mono/400.css';
+@import '@fontsource/overpass-mono/500.css';
+@import '@fontsource/overpass-mono/600.css';
+@import '../design-tokens.css';
+
+/* Correctif maquette : le glyphe « · » (point médian) d'Overpass rend mal ;
+   on le fait venir d'une police système via unicode-range, le reste du texte
+   reste en Overpass grâce à l'ordre de la pile de polices. */
+@font-face {
+  font-family: 'CyDot';
+  src:
+    local('Arial'),
+    local('Helvetica'),
+    local('Segoe UI'),
+    local('Liberation Sans'),
+    local('DejaVu Sans');
+  unicode-range: U+00B7;
+}
+
+@theme inline {
+  --color-s0: var(--s0);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-ln: var(--ln);
+  --color-ls: var(--ls);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-lane: var(--lane);
+  --color-laneh: var(--laneh);
+  --color-lanes: var(--lanes);
+  --color-onlane: var(--onlane);
+  --color-lanek: var(--lanek);
+  --color-car: var(--car);
+  --color-moto: var(--moto);
+  --color-bus: var(--bus);
+  --color-truck: var(--truck);
+  --color-run: var(--run);
+  --color-ok: var(--ok);
+  --color-ko: var(--ko);
+  --color-pend: var(--pend);
+
+  --font-sans: 'CyDot', 'Overpass', system-ui, sans-serif;
+  --font-mono: 'Overpass Mono', ui-monospace, monospace;
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html[data-theme='nuit'] {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--s0);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--lane);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  @keyframes page-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .page-fade-in {
+    animation: page-fade-in 200ms ease-out;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: -48px;
+    left: 8px;
+    z-index: 50;
+    background: var(--lane);
+    color: var(--onlane);
+    padding: 12px 16px;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 150ms ease;
+  }
+
+  .skip-link:focus {
+    top: 8px;
+  }
+}
