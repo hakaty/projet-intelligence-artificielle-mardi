@@ -1,6 +1,6 @@
 /* Jetons de design de la maquette « Comptage YOLO » (thèmes Jour et Nuit).
-   Usage : <html data-theme="jour"> ou data-theme="nuit", puis var(--lane), var(--car)… */
-@import url('https://fonts.googleapis.com/css2?family=Overpass:wght@400;600&family=Overpass+Mono:wght@400;500;600&display=swap');
+   Usage : <html data-theme="jour"> ou data-theme="nuit", puis var(--lane), var(--car)…
+   Polices servies en local via @fontsource (voir src/index.css), pas de Google Fonts. */
 
 :root,[data-theme="jour"]{
   --s0:#f4f6fa; /* fond de page */
