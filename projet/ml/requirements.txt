@@ -1,0 +1,7 @@
+# Modèle et MLOps (Membre 1) : figer les versions dès que tout marche (pip freeze)
+ultralytics
+supervision
+opencv-python-headless
+mlflow
+dvc
+pytest

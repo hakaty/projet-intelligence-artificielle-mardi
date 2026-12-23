@@ -21,7 +21,7 @@ from fastapi import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from monprojet.api.schemas import (
+from app.api.schemas import (
     CameraCaptureIn,
     CameraOut,
     CountOut,
@@ -34,9 +34,9 @@ from monprojet.api.schemas import (
     Role,
     UserOut,
 )
-from monprojet.api.ratelimit import rate_limit
-from monprojet.api.security import current_user, require_admin
-from monprojet.db import (
+from app.api.ratelimit import rate_limit
+from app.api.security import current_user, require_admin
+from app.db import (
     DB_PATH,
     CountResult,
     CountingJob,
@@ -44,7 +44,7 @@ from monprojet.db import (
     SessionLocal,
     get_db,
 )
-from monprojet.integrations import (
+from app.integrations import (
     IntegrationUnavailable,
     capture_camera,
     count_image,
@@ -52,7 +52,7 @@ from monprojet.integrations import (
     list_cameras,
     rag_ask,
 )
-from monprojet.purge import purge_expired
+from app.purge import purge_expired
 
 router = APIRouter(
     prefix="/v1", tags=["v1"], dependencies=[Depends(rate_limit)]

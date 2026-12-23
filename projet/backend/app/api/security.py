@@ -16,8 +16,8 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from monprojet.api.schemas import Role, UserOut
-from monprojet.db import User, get_db
+from app.api.schemas import Role, UserOut
+from app.db import User, get_db
 
 SECRET_KEY = os.environ.get("JWT_SECRET", "dev-secret-a-changer-en-production")
 ALGORITHM = "HS256"

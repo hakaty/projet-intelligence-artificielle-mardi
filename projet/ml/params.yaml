@@ -1,0 +1,5 @@
+# Paramètres suivis par DVC et MLflow (Membre 1)
+modele: yolo26n.pt          # comparé à yolo11n.pt et yolov8n.pt
+seuil_confiance: 0.40
+classes: [car, motorcycle, bus, truck]
+tracker: bytetrack.yaml

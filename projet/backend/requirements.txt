@@ -1,0 +1,10 @@
+# API (Membre 2) : versions figées, les mêmes que dans requirements.txt à la racine
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+bcrypt==5.1.0
+PyJWT==2.8.0
+python-multipart==0.0.34
+SQLAlchemy==2.0.45
+pytest==9.1.1
+ruff

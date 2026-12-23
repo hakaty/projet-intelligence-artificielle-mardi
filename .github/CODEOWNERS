@@ -1,0 +1,9 @@
+# Le responsable d'un dossier est demandé automatiquement en relecture sur chaque PR qui y touche.
+/projet/                     @hakaty
+/projet/ml/                  @hejury
+/projet/backend/             @malakazalim
+/projet/api-tests/           @malakazalim
+/projet/docker-compose.yml   @malakazalim
+/projet/frontend/            @hakaty
+/projet/rag/                 @elmehdibenali
+/.github/workflows/projet.yml  @malakazalim

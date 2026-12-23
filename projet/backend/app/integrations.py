@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import importlib
 
-from monprojet.api.schemas import CameraOut, CountOut, DetectionOut, RagAskOut
+from app.api.schemas import CameraOut, CountOut, DetectionOut, RagAskOut
 
 
 class IntegrationUnavailable(RuntimeError):
@@ -28,24 +28,24 @@ def _call(module: str, symbol: str, *args, **kwargs):
 
 def count_image(path: str, confidence: float) -> DetectionOut:
     """Membre 1 : détection sur une image."""
-    return _call("monprojet.inference", "count_image", path, confidence)
+    return _call("comptage.inference", "count_image", path, confidence)
 
 
 def count_video(path: str, line: list[int], confidence: float) -> CountOut:
     """Membre 1 : comptage sur une vidéo (total, par classe, par direction)."""
-    return _call("monprojet.inference", "count_video", path, line, confidence)
+    return _call("comptage.inference", "count_video", path, line, confidence)
 
 
 def rag_ask(question: str, top_k: int) -> RagAskOut:
     """Membre 4 : question/réponse avec sources règlementaires."""
-    return _call("monprojet.rag_service", "ask", question, top_k)
+    return _call("assistant.service", "ask", question, top_k)
 
 
 def list_cameras() -> list[CameraOut]:
     """Membre 4 : caméras 511NY disponibles."""
-    return _call("monprojet.rag_service", "list_cameras")
+    return _call("assistant.cameras", "list_cameras")
 
 
 def capture_camera(camera_id: str, duration_seconds: int) -> DetectionOut:
     """Membre 4 : capture courte depuis une caméra."""
-    return _call("monprojet.rag_service", "capture_camera", camera_id, duration_seconds)
+    return _call("assistant.cameras", "capture_camera", camera_id, duration_seconds)

@@ -1,0 +1,10 @@
+# Assistant RAG + 511NY (Membre 4) : figer les versions dès que tout marche
+pymupdf
+FlagEmbedding
+qdrant-client
+rank-bm25
+langchain
+ragas
+httpx
+faster-whisper
+pytest
