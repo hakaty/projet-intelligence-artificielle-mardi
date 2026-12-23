@@ -1,4 +1,4 @@
-# Image de l'API (Membre 2). Construite depuis le dossier projet/ :
+# Image de l'API (Membre 2). Construite depuis le dossier projet-comptage-yolo/ :
 #   docker build -f backend/Dockerfile -t comptage-api .
 FROM python:3.11-slim
 WORKDIR /srv

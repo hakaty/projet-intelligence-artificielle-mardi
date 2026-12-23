@@ -1,4 +1,4 @@
-# Lancer tout le projet : cd projet && docker compose up --build
+# Lancer tout le projet : cd projet-comptage-yolo && docker compose up --build
 # Membre 2 complète ce fichier au fil des livraisons (front, Nginx…).
 services:
   api:

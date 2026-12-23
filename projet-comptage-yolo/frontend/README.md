@@ -5,7 +5,7 @@ Fonctionnalités du cahier des charges : FE1 à FE14 · les 15 écrans de la maq
 ## Créer le projet (une seule fois, par Youssef)
 
 ```bash
-cd projet/frontend
+cd projet-comptage-yolo/frontend
 npm create vite@latest . -- --template react-ts
 npm install
 npm install -D tailwindcss @tailwindcss/vite

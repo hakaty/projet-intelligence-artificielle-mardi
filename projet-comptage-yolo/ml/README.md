@@ -11,7 +11,7 @@ Fonctionnalités du cahier des charges : BE2, BE3, BE4, BE10, BE12, BE14 (option
 5. Exporter le modèle retenu en OpenVINO, le passer « Production » dans MLflow.
 
 ```bash
-cd projet/ml
+cd projet-comptage-yolo/ml
 pip install -r requirements.txt
 python -m pytest tests
 ```
