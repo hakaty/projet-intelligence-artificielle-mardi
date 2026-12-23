@@ -1,5 +1,8 @@
-import { History, LogOut, MessageSquare, Plus, ShieldCheck, Video } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { BarChart3, History, LogOut, MessageSquare, Plus, ShieldCheck, Video } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useHealth } from '@/api/health'
+import { useHistory } from '@/api/jobs'
+import { useAuth } from '@/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
 interface NavItem {
@@ -8,23 +11,75 @@ interface NavItem {
   icon: typeof Plus
 }
 
-const navItems: NavItem[] = [
+// « Résultats » s'insère entre Caméras et Historique (voir Main.png) ; traité à part
+// car son lien dépend du dernier job terminé.
+const navItemsBeforeResultats: NavItem[] = [
   { to: '/analyse', label: 'Nouvelle analyse', icon: Plus },
   { to: '/cameras', label: 'Caméras 511NY', icon: Video },
+]
+const navItemsAfterResultats: NavItem[] = [
   { to: '/historique', label: 'Historique', icon: History },
   { to: '/assistant', label: 'Assistant', icon: MessageSquare },
 ]
 
-// Section Administration : prévue par la maquette (rôle "admin" du jeton),
-// masquée tant que l'authentification par rôle n'est pas branchée (F0x suivante).
+// Section Administration : affichée seulement si le rôle du jeton est "admin".
 const adminNavItems: NavItem[] = [
   { to: '/admin/comptes', label: 'Comptes', icon: ShieldCheck },
   { to: '/admin/corpus', label: 'Corpus RAG', icon: ShieldCheck },
   { to: '/admin/supervision', label: 'Supervision', icon: ShieldCheck },
 ]
-const SHOW_ADMIN_SECTION = false
+
+function initialsOf(email: string): string {
+  const name = email.split('@')[0] ?? email
+  const parts = name.split(/[._-]/).filter(Boolean)
+  const letters = parts.length > 1 ? [parts[0][0], parts[1][0]] : [name[0], name[1] ?? '']
+  return letters.join('').toUpperCase()
+}
+
+function roleLabelFr(role: 'user' | 'admin'): string {
+  return role === 'admin' ? 'Administrateur' : 'Utilisateur'
+}
+
+function NavEntry({ item }: { item: NavItem }) {
+  return (
+    <NavLink
+      to={item.to}
+      end
+      className={({ isActive }) =>
+        cn(
+          'relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
+          isActive && 'bg-s2 text-ink',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span
+              aria-hidden="true"
+              className="absolute top-2.5 bottom-2.5 -left-3 w-1 rounded-r-xs bg-lane"
+            />
+          )}
+          <item.icon aria-hidden="true" size={18} className={isActive ? 'text-lanek' : undefined} />
+          {item.label}
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 export function Sidebar() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const { data: history } = useHistory()
+  const { data: health } = useHealth()
+  const lastCompletedJob = history?.jobs.find((job) => job.status === 'done')
+
+  function handleLogout() {
+    logout()
+    navigate('/connexion', { replace: true })
+  }
+
   return (
     <aside
       aria-label="Navigation"
@@ -47,57 +102,35 @@ export function Sidebar() {
         <span className="px-3 pb-2 text-[11px] leading-4 font-semibold tracking-[0.08em] text-mut uppercase">
           Analyse
         </span>
-        {navItems.map((item) => (
-          <NavLink
-            key={item.label}
-            to={item.to}
-            end
-            className={({ isActive }) =>
-              cn(
-                'relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
-                isActive && 'bg-s2 text-ink',
-              )
-            }
+        {navItemsBeforeResultats.map((item) => (
+          <NavEntry key={item.label} item={item} />
+        ))}
+
+        {lastCompletedJob ? (
+          <NavEntry item={{ to: `/resultats/${lastCompletedJob.job_id}`, label: 'Résultats', icon: BarChart3 }} />
+        ) : (
+          <span
+            title="Aucune analyse terminée"
+            aria-disabled="true"
+            className="flex min-h-11 cursor-not-allowed items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut opacity-50"
           >
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2.5 bottom-2.5 -left-3 w-1 rounded-r-xs bg-lane"
-                  />
-                )}
-                <item.icon
-                  aria-hidden="true"
-                  size={18}
-                  className={isActive ? 'text-lanek' : undefined}
-                />
-                {item.label}
-              </>
-            )}
-          </NavLink>
+            <BarChart3 aria-hidden="true" size={18} />
+            Résultats
+          </span>
+        )}
+
+        {navItemsAfterResultats.map((item) => (
+          <NavEntry key={item.label} item={item} />
         ))}
       </nav>
 
-      {SHOW_ADMIN_SECTION && (
+      {user?.role === 'admin' && (
         <nav className="flex flex-col gap-1">
           <span className="px-3 pb-2 text-[11px] leading-4 font-semibold tracking-[0.08em] text-mut uppercase">
             Administration
           </span>
           {adminNavItems.map((item) => (
-            <NavLink
-              key={item.label}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
-                  isActive && 'bg-s2 text-ink',
-                )
-              }
-            >
-              <item.icon aria-hidden="true" size={18} />
-              {item.label}
-            </NavLink>
+            <NavEntry key={item.label} item={item} />
           ))}
         </nav>
       )}
@@ -106,28 +139,34 @@ export function Sidebar() {
         <div className="flex items-center gap-2 px-3 text-xs text-mut">
           <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
           <span>
-            <span className="font-mono text-ink">YOLO26n · v3</span> en production
+            <span className="font-mono text-ink">YOLO26n · {health?.version ?? 'v…'}</span> en
+            production
           </span>
         </div>
-        <div className="flex items-center gap-3 rounded-card bg-s2 p-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lanes text-[13px] font-semibold text-lanek"
-          >
-            HA
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[13px] font-semibold text-ink">Hajar</span>
-            <span className="text-xs text-mut">Analyste trafic</span>
-          </span>
-          <NavLink
-            to="/connexion"
-            aria-label="Se déconnecter"
-            className="flex size-9 items-center justify-center rounded-control text-mut hover:bg-s1 hover:text-ink"
-          >
-            <LogOut aria-hidden="true" size={18} />
-          </NavLink>
-        </div>
+        {user && (
+          <div className="flex items-center gap-3 rounded-card bg-s2 p-3">
+            <span
+              aria-hidden="true"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lanes text-[13px] font-semibold text-lanek"
+            >
+              {initialsOf(user.email)}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[13px] font-semibold text-ink">
+                {user.email.split('@')[0]}
+              </span>
+              <span className="text-xs text-mut">{roleLabelFr(user.role)}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Se déconnecter"
+              className="flex size-9 items-center justify-center rounded-control text-mut hover:bg-s1 hover:text-ink"
+            >
+              <LogOut aria-hidden="true" size={18} />
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   )

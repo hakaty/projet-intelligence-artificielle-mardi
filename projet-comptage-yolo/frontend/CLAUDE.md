@@ -143,3 +143,7 @@ l'accessibilité et l'UX dans le cadre déjà fixé par la maquette, jamais à l
 - Jamais de push direct sur `main` (règle `protection-main` du dépôt).
 - N'ajouter au commit que les chemins listés explicitement dans la section « PUSH
   GITHUB » de chaque tâche — jamais un `git add -A` ou `git add .` large.
+- Interdit sans mon accord explicite : `git reset --hard`, `git checkout -- <fichier>`,
+  `git restore`, `git clean`, `git stash drop`, `git push --force`. Avant tout changement
+  de branche ou rebase, lancer `git status` ; s'il y a des fichiers modifiés hors de ma
+  tâche, s'arrêter et me demander.

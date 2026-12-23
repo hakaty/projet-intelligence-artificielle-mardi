@@ -1,0 +1,50 @@
+import type { VehicleClass } from '@/components/ui/class-badge'
+
+/**
+ * L'API renvoie les classes COCO en anglais (`car`, `motorcycle`, `bus`, `truck`)
+ * et les sens en `in` / `out`. L'affichage est toujours en français.
+ */
+export type ApiVehicleClass = 'car' | 'motorcycle' | 'bus' | 'truck'
+export type DirectionKey = 'in' | 'out'
+
+export const CLASS_TO_FRENCH: Record<ApiVehicleClass, VehicleClass> = {
+  car: 'voiture',
+  motorcycle: 'moto',
+  bus: 'bus',
+  truck: 'camion',
+}
+
+export const CLASS_LABEL_FR: Record<ApiVehicleClass, string> = {
+  car: 'Voiture',
+  motorcycle: 'Moto',
+  bus: 'Bus',
+  truck: 'Camion',
+}
+
+export const DIRECTION_LABEL_FR: Record<DirectionKey, string> = {
+  in: 'Entrées',
+  out: 'Sorties',
+}
+
+function isApiVehicleClass(value: string): value is ApiVehicleClass {
+  return value in CLASS_LABEL_FR
+}
+
+function isDirectionKey(value: string): value is DirectionKey {
+  return value in DIRECTION_LABEL_FR
+}
+
+/** Traduit une classe anglaise de l'API vers son libellé français ; renvoie la valeur brute si inconnue. */
+export function classLabel(apiClass: string): string {
+  return isApiVehicleClass(apiClass) ? CLASS_LABEL_FR[apiClass] : apiClass
+}
+
+/** Convertit une classe anglaise de l'API vers la clé française attendue par `ClassBadge`. */
+export function toVehicleClass(apiClass: string): VehicleClass | undefined {
+  return isApiVehicleClass(apiClass) ? CLASS_TO_FRENCH[apiClass] : undefined
+}
+
+/** Traduit une clé de sens (`in` / `out`) vers son libellé français ; renvoie la valeur brute si inconnue. */
+export function directionLabel(direction: string): string {
+  return isDirectionKey(direction) ? DIRECTION_LABEL_FR[direction] : direction
+}
