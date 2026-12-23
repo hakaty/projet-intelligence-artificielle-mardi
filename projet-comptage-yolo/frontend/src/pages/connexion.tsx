@@ -1,28 +1,63 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
+import { ApiError } from '@/api/client'
+import { useAuth } from '@/auth/AuthProvider'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 
 const connexionSchema = z.object({
-  email: z.string().email("Adresse e-mail invalide"),
+  email: z.string().email('Adresse e-mail invalide'),
   password: z.string().min(8, '8 caractères minimum'),
 })
 
 type ConnexionForm = z.infer<typeof connexionSchema>
 
+function loginErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.'
+    }
+    if (error.status === 429) {
+      return error.message
+    }
+    return error.message || 'Serveur injoignable. Réessayez dans un instant.'
+  }
+  return 'Serveur injoignable. Réessayez dans un instant.'
+}
+
 export function ConnexionPage() {
   const [showPassword, setShowPassword] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const requestedPath = (location.state as { from?: { pathname: string } } | null)?.from?.pathname
+  // Ne jamais renvoyer une connexion réussie vers /interdit : un 403 juste avant la
+  // déconnexion ne doit pas ramener le compte (même différent) sur l'écran d'accès refusé.
+  const redirectTo = requestedPath && requestedPath !== '/interdit' ? requestedPath : '/analyse'
+
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<ConnexionForm>({ resolver: zodResolver(connexionSchema) })
 
-  const onSubmit = handleSubmit(() => {
-    // F01 : squelette uniquement, l'appel POST /auth/token arrive dans une tâche suivante.
+  const onSubmit = handleSubmit(async ({ email, password }) => {
+    setFormError(null)
+    setIsSubmitting(true)
+    try {
+      await login(email, password)
+      navigate(redirectTo, { replace: true })
+    } catch (error) {
+      setFormError(loginErrorMessage(error))
+    } finally {
+      setIsSubmitting(false)
+    }
   })
 
   return (
@@ -62,6 +97,20 @@ export function ConnexionPage() {
         </div>
 
         <form onSubmit={onSubmit} className="flex max-w-sm flex-col gap-5" noValidate>
+          {formError && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-control px-4 py-3 text-[13px] leading-5"
+              style={{
+                color: 'var(--ko)',
+                backgroundColor: 'color-mix(in srgb, var(--ko) 14%, transparent)',
+              }}
+            >
+              <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <div className="flex flex-col gap-2">
             <label htmlFor="email" className="text-[13px] font-semibold">
               Adresse e-mail
@@ -112,9 +161,18 @@ export function ConnexionPage() {
             )}
           </div>
 
-          <Button type="submit" className="mt-2 w-full justify-center">
-            Se connecter
-            <ArrowRight size={18} aria-hidden="true" />
+          <Button type="submit" disabled={isSubmitting} className="mt-2 w-full justify-center">
+            {isSubmitting ? (
+              <>
+                <Loader2 size={18} aria-hidden="true" className="animate-spin" />
+                Connexion…
+              </>
+            ) : (
+              <>
+                Se connecter
+                <ArrowRight size={18} aria-hidden="true" />
+              </>
+            )}
           </Button>
 
           <p className="text-[13px] text-mut">
