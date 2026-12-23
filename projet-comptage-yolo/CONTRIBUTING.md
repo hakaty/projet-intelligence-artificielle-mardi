@@ -20,8 +20,8 @@ git config user.email "email-du-compte-github"
 git switch main
 git pull                                   # récupérer le travail des autres
 git switch -c m1/comptage-ligne            # m1 = ton numéro de membre, puis la tâche
-# ... coder dans TON dossier (projet/ml, projet/backend, projet/frontend ou projet/rag) ...
-git add projet/ml
+# ... coder dans TON dossier (projet-comptage-yolo/ml, projet-comptage-yolo/backend, projet-comptage-yolo/frontend ou projet-comptage-yolo/rag) ...
+git add projet-comptage-yolo/ml
 git commit -m "M1 : comptage par franchissement de ligne"
 git push -u origin m1/comptage-ligne
 ```

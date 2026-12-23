@@ -3,7 +3,7 @@
 Fonctionnalités du cahier des charges : BE1, BE5 à BE9 · endpoints de la section 3.2.
 
 ```bash
-cd projet/backend
+cd projet-comptage-yolo/backend
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 # PYTHONPATH : l'API trouve aussi le code de ml/ et rag/

@@ -5,7 +5,7 @@ Une API documentée et sécurisée compte les véhicules d'une vidéo ou d'une i
 par sens), avec une interface web, des tests, Docker, MLflow/DVC, un déploiement, et en bonus
 un assistant réglementaire RAG avec sources.
 
-Les TP restent à leur place (`TP/`, `tp3_tp4/`, `monprojet/`) : **tout le projet est dans ce dossier `projet/`**.
+Les TP restent à leur place (`TP/`, `tp3_tp4/`, `monprojet/`) : **tout le projet est dans ce dossier `projet-comptage-yolo/`**.
 
 ## Qui fait quoi
 
@@ -33,7 +33,7 @@ Les formats échangés sont définis une seule fois, dans `backend/app/api/schem
 ## Lancer
 
 ```bash
-cd projet
+cd projet-comptage-yolo
 cp .env.example .env
 docker compose up --build        # API sur http://localhost:8000/docs
 ```

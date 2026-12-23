@@ -1,20 +1,20 @@
-# CI du projet « Comptage YOLO » : seulement quand un fichier de projet/ change.
+# CI du projet « Comptage YOLO » : seulement quand un fichier de projet-comptage-yolo/ change.
 # (ci.yml, à côté, reste celle des TP.)
 name: projet
 
 on:
   push:
     branches: [main]
-    paths: ["projet/**", ".github/workflows/projet.yml"]
+    paths: ["projet-comptage-yolo/**", ".github/workflows/projet.yml"]
   pull_request:
-    paths: ["projet/**", ".github/workflows/projet.yml"]
+    paths: ["projet-comptage-yolo/**", ".github/workflows/projet.yml"]
 
 jobs:
   backend:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: projet/backend
+        working-directory: projet-comptage-yolo/backend
     env:
       PYTHONPATH: .:../ml:../rag
     steps:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: projet/backend/requirements.txt
+          cache-dependency-path: projet-comptage-yolo/backend/requirements.txt
       - run: pip install -r requirements.txt
       - name: Style (informatif pour l'instant)
         run: ruff check app tests
