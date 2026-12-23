@@ -1,0 +1,58 @@
+/* Jetons de design de la maquette « Comptage YOLO » (thèmes Jour et Nuit).
+   Usage : <html data-theme="jour"> ou data-theme="nuit", puis var(--lane), var(--car)… */
+@import url('https://fonts.googleapis.com/css2?family=Overpass:wght@400;600&family=Overpass+Mono:wght@400;500;600&display=swap');
+
+:root,[data-theme="jour"]{
+  --s0:#f4f6fa; /* fond de page */
+  --s1:#ffffff; /* cartes */
+  --s2:#eef1f6; /* surfaces secondaires */
+  --s3:#e4e9f1; /* barres vides */
+  --ln:#dde3ec; /* bordures */
+  --ls:#7d889c; /* bordures de champs */
+  --ink:#0d1424; /* texte */
+  --mut:#556079; /* texte secondaire */
+  --lane:#ffc531; /* jaune « voie » : action principale */
+  --laneh:#ffd45e; /* jaune au survol */
+  --lanes:#ffc53140; /* jaune léger */
+  --onlane:#1a1300; /* texte sur jaune */
+  --lanek:#8a5a00; /* jaune foncé (texte) */
+  --car:#0369a1; /* voitures */
+  --moto:#4d7c0f; /* motos */
+  --bus:#c2410c; /* bus */
+  --truck:#86198f; /* camions */
+  --run:#1d4ed8; /* en cours */
+  --ok:#047857; /* terminé */
+  --ko:#c81e1e; /* erreur */
+  --pend:#556079; /* en attente */
+}
+
+[data-theme="nuit"]{
+  --s0:#0b0f17;
+  --s1:#121826;
+  --s2:#1a2233;
+  --s3:#232d42;
+  --ln:#263049;
+  --ls:#5b6b8a;
+  --ink:#eef2f8;
+  --mut:#94a0b8;
+  --lane:#ffc531;
+  --laneh:#ffd45e;
+  --lanes:#ffc5312e;
+  --onlane:#1a1300;
+  --lanek:#ffc531;
+  --car:#67d4ff;
+  --moto:#a3e635;
+  --bus:#fb923c;
+  --truck:#e879f9;
+  --run:#60a5fa;
+  --ok:#34d399;
+  --ko:#f87171;
+  --pend:#94a0b8;
+}
+
+:root{
+  --font-sans:"Overpass",system-ui,sans-serif;
+  --font-mono:"Overpass Mono",ui-monospace,monospace;
+  --radius-card:16px;
+  --radius-control:10px;
+}

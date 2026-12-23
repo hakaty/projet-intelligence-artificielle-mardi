@@ -1,0 +1,222 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AdminComptes.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "A1 · Gérer les comptes (UC10)",
+      "w": 1440,
+      "x": 0,
+      "y": 3280
+    },
+    "AdminCorpus.dc.html": {
+      "expand": "fill",
+      "h": 1140,
+      "is_interactive": true,
+      "title": "A2 · Gérer le corpus RAG (UC11)",
+      "w": 1440,
+      "x": 1520,
+      "y": 3280
+    },
+    "AdminSupervision.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "A3 · Superviser le service (UC12, UC15, UC16)",
+      "w": 1440,
+      "x": 3040,
+      "y": 3280
+    },
+    "Animations.dc.html": {
+      "expand": "fill",
+      "h": 980,
+      "is_interactive": true,
+      "title": "9 · Démo des animations",
+      "w": 1440,
+      "x": 6680,
+      "y": 1640
+    },
+    "Assistant.dc.html": {
+      "expand": "fill",
+      "h": 1080,
+      "is_interactive": true,
+      "title": "6 · Assistant réglementaire + vocal (UC9, UC18)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1640
+    },
+    "Cameras.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "1b · Caméras 511NY (UC17)",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Connexion.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "0 · Connexion (UC1)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Historique.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "5 · Historique (UC8)",
+      "w": 1440,
+      "x": 0,
+      "y": 1640
+    },
+    "ImageResultat.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "4b · Résultat image (UC6)",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
+    "Interdit.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "7 · Accès refusé 403",
+      "w": 1440,
+      "x": 3040,
+      "y": 1640
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "1 · Nouvelle analyse · média (UC2, UC3)",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Mobile.dc.html": {
+      "expand": "fill",
+      "h": 940,
+      "is_interactive": true,
+      "title": "8 · Mobile",
+      "w": 1440,
+      "x": 4560,
+      "y": 1640
+    },
+    "Reglages.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "2 · Ligne et réglages (UC4)",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "Resultats.dc.html": {
+      "expand": "fill",
+      "h": 1240,
+      "is_interactive": true,
+      "title": "4 · Résultats vidéo (UC6, UC7)",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "Traitement.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "3 · Comptage en cours (UC5)",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-28T00:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "flowtitle",
+    "flow2title",
+    "admintitle",
+    "basenote",
+    "tweaksnote",
+    "othersnote"
+  ],
+  "notes": {
+    "admintitle": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "Acteur Administrateur · comptes, corpus et supervision",
+      "w": 240,
+      "x": 0,
+      "y": 2980
+    },
+    "basenote": {
+      "text": "Basé sur ta maquette Claude Code (comptage-yolo-figma) : même barre latérale, police Overpass + Overpass Mono (une seule famille, inspirée des panneaux routiers Highway Gothic), jaune « voie » #FFC531, couleurs par classe et thèmes Jour / Nuit (tokens-studio.json).\n\nAméliorations (règles du repo ceorkm) :\n• un seul bouton jaune par écran ; l’élément actif du menu passe en gris + repère jaune ;\n• zone de dépôt neutre au lieu d’un grand aplat jaune (60/30/10) ;\n• étapes du traitement regroupées : une seule étape active à la fois ;\n• chiffres plus grands que les libellés (total 96 px) ;\n• en-tête compact : barre fixe en haut, fil d’Ariane discret + titre 24 px, étapes ou actions à droite ;\n• chiffres réalistes : 176 véhicules pour 1:34 de vidéo ;\n• états conçus : vide, chargement, erreur, succès ;\n• zones tactiles ≥ 44 px, seuil en 3 choix au lieu d’un curseur.",
+      "w": 520,
+      "x": 6080,
+      "y": 1640
+    },
+    "flow2title": {
+      "kind": "title1",
+      "maxW": 6000,
+      "text": "Utilisateur · historique, assistant, états et mobile",
+      "w": 240,
+      "x": 0,
+      "y": 1340
+    },
+    "flowtitle": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "Acteur Utilisateur · de la connexion au résultat",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "othersnote": {
+      "fill": "orange",
+      "text": "Ingénieur ML : il travaille dans MLflow et DVC, hors de l’application (UC13 à UC15). Le modèle promu et ses métriques s’affichent dans Supervision.\n\nActeurs système : service LLM, planificateur (purge 24 h) et API 511NY n’ont pas d’écran ; leur état est suivi dans Supervision.",
+      "w": 480,
+      "x": 4560,
+      "y": 3280
+    },
+    "tweaksnote": {
+      "fill": "blue",
+      "text": "Réglages de chaque maquette (panneau Tweaks) :\n• nuit : thème Nuit sur tous les écrans ;\n• Connexion → showError ;\n• Comptage → echec ;\n• Historique → vide, chargement (squelettes) ;\n• Comptes → modal (fenêtre « Créer un compte ») ;\n• Assistant → ecoute (micro en cours d’enregistrement).\n\nAssistant vocal : cliquez le micro → écoute → transcription (faster-whisper) → texte modifiable avant envoi ; « Écouter » lit la réponse à voix haute.\n\nÉléments cliquables : onglets Fichier / Caméra, récents, caméras, position de la ligne, seuil, classes, sens affiché, boîtes de détection, citations, filtres, désactivation de comptes, relance d’indexation.\n\nAnimations (200–300 ms, coupées si « réduire les animations » est actif) : contenu qui apparaît en fondu à chaque page, glissement latéral entre les étapes 1 → 2 → 3, coche du stepper qui se dessine, compteurs des Résultats qui défilent de 0 au total, barres de progression rayées en mouvement, micro qui pulse, fenêtre qui s’ouvre en douceur.",
+      "w": 520,
+      "x": 6080,
+      "y": 2400
+    }
+  },
+  "order": [
+    "Connexion.dc.html",
+    "Main.dc.html",
+    "Cameras.dc.html",
+    "Reglages.dc.html",
+    "Traitement.dc.html",
+    "Resultats.dc.html",
+    "ImageResultat.dc.html",
+    "Historique.dc.html",
+    "Assistant.dc.html",
+    "Interdit.dc.html",
+    "Mobile.dc.html",
+    "Animations.dc.html",
+    "AdminComptes.dc.html",
+    "AdminCorpus.dc.html",
+    "AdminSupervision.dc.html"
+  ],
+  "pages": [],
+  "title": "Comptage YOLO – design amélioré"
+}
