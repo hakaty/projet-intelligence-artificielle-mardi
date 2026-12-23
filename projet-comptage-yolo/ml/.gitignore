@@ -1,0 +1,8 @@
+# Le .gitignore du projet ignore data/ : ici on garde les petits fichiers (CSV, .dvc).
+!data/
+data/eval/
+*_openvino_model/
+mlflow.db
+mlartifacts/
+runs/
+sorties/

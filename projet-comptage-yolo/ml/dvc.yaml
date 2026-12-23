@@ -1,0 +1,13 @@
+stages:
+  preparer:
+    cmd: python -m scripts.preparer_donnees
+    deps: [scripts/preparer_donnees.py, data/ua_detrac]
+    params: [nb_images_eval, graine]
+    outs: [data/eval]
+  evaluer:
+    cmd: python -m scripts.evaluer
+    deps: [scripts/evaluer.py, comptage, data/eval, data/videos, data/mot, data/comptages_manuels.csv]
+    params: [modeles, imgsz, seuil, saut, lignes]
+    metrics:
+      - sorties/metrics.json:
+          cache: false
