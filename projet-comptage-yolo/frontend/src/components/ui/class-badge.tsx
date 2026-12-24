@@ -1,3 +1,4 @@
+import { classColorVar } from '@/lib/classes'
 import { cn } from '@/lib/utils'
 
 export type VehicleClass = 'voiture' | 'moto' | 'bus' | 'camion'
@@ -9,13 +10,6 @@ const CLASS_LABEL: Record<VehicleClass, string> = {
   camion: 'Camion',
 }
 
-const CLASS_COLOR_VAR: Record<VehicleClass, string> = {
-  voiture: '--car',
-  moto: '--moto',
-  bus: '--bus',
-  camion: '--truck',
-}
-
 export function ClassBadge({
   vehicleClass,
   count,
@@ -25,7 +19,7 @@ export function ClassBadge({
   count?: number
   className?: string
 }) {
-  const colorVar = CLASS_COLOR_VAR[vehicleClass]
+  const colorVar = classColorVar(vehicleClass)
 
   return (
     <span

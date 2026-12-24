@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, Loader2, Search, Video } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCameraCapture, useCameras } from '@/api/cameras'
+import { setImageResult } from '@/api/image-result-cache'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -33,9 +34,12 @@ export function CamerasPage() {
 
   async function handleCapture() {
     if (!selected) return
+    const confidence = 0.5
     const result = await capture.mutateAsync({ cameraId: selected.id, durationSeconds: duration })
     const id = crypto.randomUUID()
-    queryClient.setQueryData(['detection-image', id], result)
+    // La caméra renvoie des comptes (DetectionOut), jamais l'image capturée : pas de
+    // source à afficher ni à annoter sur /resultats/image/:id (imageUrl = null).
+    setImageResult(queryClient, id, { result, imageUrl: null, confidence, fileName: selected.name })
     navigate(`/resultats/image/${id}`)
   }
 

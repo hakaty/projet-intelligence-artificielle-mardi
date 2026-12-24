@@ -29,6 +29,7 @@ export interface LastCountSettings {
   confidence: number
   videoWidth: number
   videoHeight: number
+  reversed: boolean
 }
 
 let lastSettings: LastCountSettings | null = null

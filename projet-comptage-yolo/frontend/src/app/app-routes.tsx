@@ -10,6 +10,8 @@ import { ComingSoonPage } from '@/pages/coming-soon'
 import { ConnexionPage } from '@/pages/connexion'
 import { InterditPage } from '@/pages/interdit'
 import { NotFoundPage } from '@/pages/not-found'
+import { ResultatImagePage } from '@/pages/resultat-image'
+import { ResultatsPage } from '@/pages/resultats'
 import { comingSoonRoutes } from './routes'
 
 const adminRoutes = comingSoonRoutes.filter((route) => route.path.startsWith('/admin'))
@@ -28,6 +30,8 @@ export function AppRoutes() {
           <Route path="/cameras" element={<CamerasPage />} />
           <Route path="/analyse/reglages" element={<AnalyseReglagesPage />} />
           <Route path="/analyse/:jobId" element={<AnalyseJobPage />} />
+          <Route path="/resultats/:jobId" element={<ResultatsPage />} />
+          <Route path="/resultats/image/:id" element={<ResultatImagePage />} />
 
           {standardRoutes.map((route) => (
             <Route

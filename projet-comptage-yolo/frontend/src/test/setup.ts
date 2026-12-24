@@ -1,5 +1,16 @@
 import '@testing-library/jest-dom/vitest'
 
+// jsdom n'implémente pas ResizeObserver ; nécessaire pour recharts (ResponsiveContainer).
+if (!('ResizeObserver' in window)) {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  // @ts-expect-error -- stub minimal suffisant pour les tests
+  window.ResizeObserver = ResizeObserverStub
+}
+
 // jsdom n'implémente pas matchMedia ; nécessaire pour ThemeProvider (prefers-color-scheme).
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>

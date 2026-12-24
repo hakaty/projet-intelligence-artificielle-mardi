@@ -44,11 +44,40 @@ export interface CountOut {
   by_direction: Record<string, number>
 }
 
+/**
+ * Champs calculés par `ml/comptage/video.py` (`ResultatComptage`) mais pas encore exposés
+ * par `POST /v1/count/video` : proposés à Hajar/Malak dans `docs/integration-front.md`.
+ * Tous optionnels — un champ absent est masqué proprement, jamais simulé.
+ */
+export interface DirectionCounts {
+  in: number
+  out: number
+}
+
+export interface Passage {
+  /** Secondes écoulées depuis le début de la vidéo. */
+  t_s: number
+  /** Classe COCO en anglais (car, motorcycle, bus, truck), comme `by_class`. */
+  label: string
+  direction: 'in' | 'out'
+}
+
+export interface CountOutExtras {
+  by_class_direction?: Record<string, DirectionCounts>
+  passages?: Passage[]
+  duration_s?: number
+  annotated_video_url?: string
+  speed_kmh?: Record<string, number>
+  processing_s?: number
+}
+
+export type CountOutWithExtras = CountOut & CountOutExtras
+
 export interface JobOut {
   job_id: string
   status: JobStatus
   progress: number
-  result: CountOut | null
+  result: CountOutWithExtras | null
   error: string | null
 }
 
