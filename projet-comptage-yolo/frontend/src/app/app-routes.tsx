@@ -3,6 +3,7 @@ import { AdminRoute } from '@/auth/AdminRoute'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/app-shell'
 import { AnalyseJobPage } from '@/pages/analyse-job'
+import { AssistantPage } from '@/pages/assistant'
 import { AnalyseReglagesPage } from '@/pages/analyse-reglages'
 import { AnalysePage } from '@/pages/analyse'
 import { CamerasPage } from '@/pages/cameras'
@@ -34,6 +35,7 @@ export function AppRoutes() {
           <Route path="/resultats/:jobId" element={<ResultatsPage />} />
           <Route path="/resultats/image/:id" element={<ResultatImagePage />} />
           <Route path="/historique" element={<HistoriquePage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
 
           {standardRoutes.map((route) => (
             <Route

@@ -1,4 +1,12 @@
-import type { CountOutWithExtras, HealthOut, JobOut, JobOutWithExtras, Passage, UserOut } from '@/api/types'
+import type {
+  CountOutWithExtras,
+  HealthOut,
+  JobOut,
+  JobOutWithExtras,
+  Passage,
+  RagAskOutWithExtras,
+  UserOut,
+} from '@/api/types'
 
 /**
  * Données simulées, au même format que `schemas.py`, reprises de
@@ -247,3 +255,68 @@ function buildFillerHistoryRows(): JobOutWithExtras[] {
 }
 
 export const MOCK_HISTORY_COMPLET: JobOutWithExtras[] = [...EXACT_HISTORY_ROWS, ...buildFillerHistoryRows()]
+
+/**
+ * Jeu de questions / réponses de l'Assistant (F06), repris de `Assistant.dc.html` :
+ * une réponse sourcée (2 sources) et une abstention (aucune source assez pertinente).
+ * Tant que `POST /v1/rag/ask` répond 503 (module Mehdi non livré), `src/api/rag.ts`
+ * retombe sur ce jeu, recherché par mot-clé sur la question posée.
+ */
+export interface MockRagEntry {
+  keywords: string[]
+  answer: RagAskOutWithExtras
+}
+
+export const MOCK_RAG_ENTRIES: MockRagEntry[] = [
+  {
+    keywords: ['poids lourd', 'centre-ville', '3,5 t', '18 h'],
+    answer: {
+      answer:
+        "Le Code de la route fixe le cadre général de la circulation des poids lourds [1]. Les restrictions d’horaires et de zones en centre-ville relèvent en revanche d’arrêtés pris par la commune [2]. Pour 18 h à Casablanca, il faut donc consulter l’arrêté municipal en vigueur.",
+      sources: [
+        {
+          document: 'Loi 52-05 · Code de la route',
+          article: 'Art. 64',
+          excerpt: 'La circulation des véhicules de transport de marchandises est régie par les dispositions du présent code et de ses textes d’application.',
+          score: 0.82,
+        },
+        {
+          document: 'Décret 2-10-420',
+          article: 'Art. 12',
+          excerpt: 'Le président du conseil communal peut, par arrêté motivé, réglementer ou interdire la circulation de certaines catégories de véhicules sur tout ou partie du territoire communal.',
+          score: 0.74,
+        },
+      ],
+      retrieved: 20,
+      kept: 5,
+      cited: 2,
+    },
+  },
+  {
+    keywords: ['amende', 'autorisation'],
+    answer: {
+      answer:
+        "Je n’ai trouvé dans le corpus aucun passage qui réponde précisément à cette question. Je préfère ne pas inventer de montant. Reformulez, ou consultez l’arrêté de la commune concernée.",
+      sources: [],
+      retrieved: 20,
+      kept: 0,
+      cited: 0,
+    },
+  },
+]
+
+export const MOCK_RAG_DEFAULT: RagAskOutWithExtras = {
+  answer:
+    "Réponse simulée : le module RAG (Membre 4) n'est pas encore branché. Cette réponse ne vient pas du corpus réel.",
+  sources: [],
+}
+
+/** Trouve la réponse simulée la plus pertinente pour la question posée (mot-clé simple). */
+export function findMockRagAnswer(question: string): RagAskOutWithExtras {
+  const normalized = question.toLowerCase()
+  const match = MOCK_RAG_ENTRIES.find((entry) => entry.keywords.some((keyword) => normalized.includes(keyword)))
+  return match?.answer ?? MOCK_RAG_DEFAULT
+}
+
+/** Transcription d'exemple (dictée vocale), reprise de `Assistant_ecoute.dc.html`. */
+export const MOCK_TRANSCRIPTION = 'Est-ce qu’un bus peut s’arrêter sur une voie réservée aux taxis ?'

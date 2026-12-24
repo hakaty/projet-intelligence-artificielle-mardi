@@ -183,3 +183,140 @@ Proposition seulement : `backend/`, `ml/` non modifiés. Le front simule les deu
 `MOCK_HISTORY_COMPLET` — 42 analyses — pour le format complet proposé ci-dessus),
 avec un sélecteur de dev sur `/historique` (`?mock=complet`, visible seulement si
 `VITE_USE_MOCKS=true`) pour comparer les deux rendus.
+
+---
+
+# Assistant (F06) — micro, contexte et statistiques de recherche
+
+Rédigé par le Front (Membre 3) pour El Mehdi (Membre 4, RAG) et Malak (Membre 2, API).
+Ne modifie ni `backend/`, ni `rag/` : propositions à valider avant tout changement de
+`backend/app/api/schemas.py` ou `backend/app/api/routes.py`.
+
+## 1. Route de transcription vocale (`POST /v1/rag/transcribe`)
+
+L'écran Assistant permet de dicter une question (maintenir le micro, 30 s max). Cette
+route n'existe pas aujourd'hui (aucune route `/v1/rag/transcribe` dans `routes.py`) :
+proposition, inspirée de `rag/assistant/service.py` (faster-whisper, déjà mentionné dans
+la maquette `Assistant_ecoute.dc.html`).
+
+**Entrée** : `multipart/form-data`, un seul champ `file` (webm/opus, ≤ 30 s, taille
+raisonnable à borner côté serveur — proposition : 5 Mo max).
+
+**Sortie** (`RagTranscribeOut`) :
+
+```json
+{ "text": "Est-ce qu'un bus peut s'arrêter sur une voie réservée aux taxis ?" }
+```
+
+**Comportement attendu** :
+- 404 tant que la route n'existe pas (le front affiche alors « Dictée bientôt
+  disponible : tapez votre question »).
+- 503 si le modèle de transcription n'est pas chargé (même traitement que le reste de
+  l'API : le front retombe sur les données simulées en dev, affiche le message
+  d'indisponibilité en usage réel).
+- Le fichier audio n'est jamais conservé après transcription (supprimé aussitôt côté
+  serveur) : c'est la promesse affichée à l'utilisateur dans l'écran.
+
+## 2. Champ `context` optionnel sur `RagAskIn`
+
+Depuis l'écran Résultats (F04), l'utilisateur peut arriver sur l'Assistant avec un
+résumé de son analyse (carte « Lié à l'analyse <fichier> »). Tant que `RagAskIn` n'a pas
+de champ dédié, le front préfixe la question envoyée (`"Contexte : ... \nQuestion :
+..."`) — fonctionnel, mais mélange le contexte à la question posée au modèle.
+
+**Champ proposé**, optionnel, sur `RagAskIn` :
+
+```python
+class RagAskIn(BaseModel):
+    question: str = Field(min_length=3)
+    top_k: int = Field(default=5, ge=1, le=20)
+    context: str | None = None  # proposé : résumé de l'analyse en cours, non obligatoire
+```
+
+Exemple de requête avec contexte :
+
+```json
+{
+  "question": "Que peux-tu me dire sur les 176 véhicules comptés dans carrefour_maarif.mp4 ?",
+  "top_k": 5,
+  "context": "176 véhicules comptés, dont 97 dans le sens 1 (carrefour_maarif.mp4)"
+}
+```
+
+## 3. Champs optionnels proposés sur `RagAskOut` et `SourceOut`
+
+La maquette (`Assistant.dc.html`) affiche une ligne « n passages → reranker → m gardés ·
+k cités » sous chaque réponse. `RagAskOut` ne porte aujourd'hui que `answer` et
+`sources` : le front masque cette ligne tant que l'information n'est pas fournie (ligne
+réduite à « k sources citées », déduit de `len(sources)`).
+
+**Champs proposés**, tous optionnels, sur `RagAskOut` :
+
+```python
+class RagAskOut(BaseModel):
+    answer: str
+    sources: list[SourceOut]
+    retrieved: int | None = None  # nb de passages retournés par la recherche hybride
+    kept: int | None = None       # nb de passages gardés après le reranker
+    cited: int | None = None      # nb de passages effectivement cités dans `answer`
+```
+
+Exemple complet :
+
+```json
+{
+  "answer": "Le Code de la route fixe le cadre général [1]. Les restrictions relèvent d'arrêtés communaux [2].",
+  "sources": [
+    { "document": "Loi 52-05 · Code de la route", "article": "Art. 64", "excerpt": "...", "score": 0.82 },
+    { "document": "Décret 2-10-420", "article": "Art. 12", "excerpt": "...", "score": 0.74 }
+  ],
+  "retrieved": 20,
+  "kept": 5,
+  "cited": 2
+}
+```
+
+Pas de champ proposé sur `SourceOut` pour l'instant : `document`, `article`, `excerpt`,
+`score` suffisent à l'affichage (numéro, titre, extrait en italique, pertinence en mono).
+
+## 4. Retour utilisateur (pouce) — route non proposée pour l'instant
+
+L'écran affiche des boutons pouce haut/bas sous chaque réponse, mais **leur état reste
+local au navigateur** (pas de route appelée) : l'information n'est utile que si elle est
+agrégée côté RAG pour améliorer le corpus/reranker, ce qui dépasse le périmètre de cette
+tâche. Si Mehdi souhaite la capter, proposition minimale pour plus tard :
+`POST /v1/rag/feedback {"question": str, "answer": str, "useful": bool}` (202, pas de
+corps de retour).
+
+## 5. Route d'informations sur le corpus — non branchée
+
+L'encart « Corpus v4 » (nom, texte de description, nombre de passages indexés) est un
+texte fixe du mock (`Loi 52-05 (modifiée par la loi 116-14), décret 2-10-420, guides
+NARSA. 1 042 passages indexés.`), repris de la maquette. Proposition pour une route
+future : `GET /v1/rag/corpus {"name": str, "version": str, "passages": int,
+"documents": list[str]}` — non implémentée côté front pour l'instant (pas de contrat à
+lire), signalée ici pour mémoire.
+
+## Mock (dev et tests)
+
+`src/api/mock/data.ts` : `MOCK_RAG_ENTRIES` reprend les deux cas de la maquette (réponse
+sourcée à 2 sources, abstention) avec une recherche par mot-clé simple sur la question ;
+`MOCK_TRANSCRIPTION` fournit le texte d'exemple de `Assistant_ecoute.dc.html`. `src/api/
+rag.ts` simule une latence d'environ 1 s (question) / 1,2 s (transcription), cohérent
+avec les indicateurs « Recherche dans les documents… » et « Transcription en cours… » de
+la maquette.
+
+## Lecture défensive côté front
+
+`src/api/types.ts` définit `RagAskOutExtras` (`retrieved`, `kept`, `cited`) et
+`RagTranscribeOut`. `src/api/rag-extras.ts` fournit le même schéma zod
+`.partial().passthrough()` qu'en F04/F05 pour lire `RagAskOutExtras` sans jamais faire
+échouer l'écran si l'API renvoie un format légèrement différent.
+
+## Statut (F06)
+
+Proposition seulement : `backend/`, `rag/` non modifiés. `POST /v1/rag/transcribe`
+n'existe pas (404) : le front affiche le message d'indisponibilité en usage réel, et une
+transcription d'exemple en mode mock (`VITE_USE_MOCKS=true`, y compris en tests
+Playwright). `POST /v1/rag/ask` répond 503 tant que `rag/assistant/service.py` n'est pas
+livré : le front retombe automatiquement sur `MOCK_RAG_ENTRIES`.

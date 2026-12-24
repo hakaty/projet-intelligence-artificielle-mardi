@@ -124,6 +124,34 @@ export interface RagAskOut {
   sources: SourceOut[]
 }
 
+/**
+ * Champs qui n'existent pas encore dans `RagAskOut` (contrat Mehdi) mais proposés dans
+ * `docs/integration-front.md` : statistiques de recherche affichées sur la ligne
+ * « n passages → reranker → m gardés · k cités » de la maquette, et un lien source par
+ * document. Tous optionnels — absents, la ligne d'infos se limite à « n sources citées ».
+ */
+export interface RagAskOutExtras {
+  retrieved?: number
+  kept?: number
+  cited?: number
+}
+
+export interface SourceOutExtras {
+  source_url?: string
+  passage?: number
+}
+
+export type RagAskOutWithExtras = RagAskOut & RagAskOutExtras
+export type SourceOutWithExtras = SourceOut & SourceOutExtras
+
+/**
+ * `POST /v1/rag/transcribe` : route proposée à Mehdi (voir `docs/integration-front.md`),
+ * absente du backend aujourd'hui (404 tant qu'elle n'existe pas).
+ */
+export interface RagTranscribeOut {
+  text: string
+}
+
 export interface CameraOut {
   id: string
   name: string
