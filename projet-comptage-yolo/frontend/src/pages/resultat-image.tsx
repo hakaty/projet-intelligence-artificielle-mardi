@@ -5,7 +5,7 @@ import { useImageResult } from '@/api/image-result-cache'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { classColorVar, classLabel, toVehicleClass } from '@/lib/classes'
+import { classColorVar, classLabel, classLabelSingular, toVehicleClass } from '@/lib/classes'
 import { baseExportName, downloadBlob, downloadText } from '@/lib/download'
 import { renderAnnotatedImage } from '@/lib/annotate-image'
 import { scaleBoxToPercent } from '@/lib/box-scaling'
@@ -122,7 +122,7 @@ export function ResultatImagePage() {
                       <button
                         key={index}
                         type="button"
-                        aria-label={`${classLabel(box.label)} ${box.confidence.toFixed(2)}`}
+                        aria-label={`${classLabelSingular(box.label)} ${box.confidence.toFixed(2)}`}
                         onClick={() => setSelected(isSelected ? null : index)}
                         className="absolute cursor-pointer rounded-xs border-2"
                         style={{
@@ -214,7 +214,7 @@ export function ResultatImagePage() {
                   <span className="font-mono text-mut">#{index + 1}</span>
                   <span className="flex items-center gap-2">
                     <span className="size-2.5 rounded-xs" style={{ backgroundColor: `var(${colorVar})` }} />
-                    {classLabel(box.label)}
+                    {classLabelSingular(box.label)}
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-s2">

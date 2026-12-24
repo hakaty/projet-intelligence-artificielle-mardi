@@ -14,7 +14,16 @@ export const CLASS_TO_FRENCH: Record<ApiVehicleClass, VehicleClass> = {
   truck: 'camion',
 }
 
+/** Pluriel : utilisé partout (tuiles, légendes, exports) sauf le tableau du Résultat image. */
 export const CLASS_LABEL_FR: Record<ApiVehicleClass, string> = {
+  car: 'Voitures',
+  motorcycle: 'Motos',
+  bus: 'Bus',
+  truck: 'Camions',
+}
+
+/** Singulier : une ligne du tableau de détections = un seul véhicule. */
+export const CLASS_LABEL_FR_SINGULAR: Record<ApiVehicleClass, string> = {
   car: 'Voiture',
   motorcycle: 'Moto',
   bus: 'Bus',
@@ -46,9 +55,14 @@ function isDirectionKey(value: string): value is DirectionKey {
   return value in DIRECTION_LABEL_FR
 }
 
-/** Traduit une classe anglaise de l'API vers son libellé français ; renvoie la valeur brute si inconnue. */
+/** Traduit une classe anglaise de l'API vers son libellé français (pluriel) ; valeur brute si inconnue. */
 export function classLabel(apiClass: string): string {
   return isApiVehicleClass(apiClass) ? CLASS_LABEL_FR[apiClass] : apiClass
+}
+
+/** Variante singulier, pour une ligne représentant un seul véhicule (tableau du Résultat image). */
+export function classLabelSingular(apiClass: string): string {
+  return isApiVehicleClass(apiClass) ? CLASS_LABEL_FR_SINGULAR[apiClass] : apiClass
 }
 
 /** Convertit une classe anglaise de l'API vers la clé française attendue par `ClassBadge`. */

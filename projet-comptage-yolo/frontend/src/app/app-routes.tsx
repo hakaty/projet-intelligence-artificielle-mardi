@@ -8,6 +8,7 @@ import { AnalysePage } from '@/pages/analyse'
 import { CamerasPage } from '@/pages/cameras'
 import { ComingSoonPage } from '@/pages/coming-soon'
 import { ConnexionPage } from '@/pages/connexion'
+import { HistoriquePage } from '@/pages/historique'
 import { InterditPage } from '@/pages/interdit'
 import { NotFoundPage } from '@/pages/not-found'
 import { ResultatImagePage } from '@/pages/resultat-image'
@@ -32,6 +33,7 @@ export function AppRoutes() {
           <Route path="/analyse/:jobId" element={<AnalyseJobPage />} />
           <Route path="/resultats/:jobId" element={<ResultatsPage />} />
           <Route path="/resultats/image/:id" element={<ResultatImagePage />} />
+          <Route path="/historique" element={<HistoriquePage />} />
 
           {standardRoutes.map((route) => (
             <Route

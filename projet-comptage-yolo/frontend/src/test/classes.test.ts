@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { classLabel, directionLabel, toVehicleClass } from '@/lib/classes'
+import { classLabel, classLabelSingular, directionLabel, toVehicleClass } from '@/lib/classes'
 
 describe('correspondance des classes et des sens de l’API', () => {
-  it('traduit les classes COCO anglaises en français', () => {
-    expect(classLabel('car')).toBe('Voiture')
-    expect(classLabel('motorcycle')).toBe('Moto')
+  it('traduit les classes COCO anglaises en français, au pluriel (tuiles, légendes, exports)', () => {
+    expect(classLabel('car')).toBe('Voitures')
+    expect(classLabel('motorcycle')).toBe('Motos')
     expect(classLabel('bus')).toBe('Bus')
-    expect(classLabel('truck')).toBe('Camion')
+    expect(classLabel('truck')).toBe('Camions')
+  })
+
+  it('garde le singulier pour une ligne représentant un seul véhicule (tableau du Résultat image)', () => {
+    expect(classLabelSingular('car')).toBe('Voiture')
+    expect(classLabelSingular('motorcycle')).toBe('Moto')
+    expect(classLabelSingular('truck')).toBe('Camion')
   })
 
   it('convertit vers la clé VehicleClass utilisée par ClassBadge', () => {

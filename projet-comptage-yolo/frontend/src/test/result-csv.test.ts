@@ -12,8 +12,8 @@ describe('buildResultCsv', () => {
     const csv = buildResultCsv(result)
     const lines = csv.split('\n')
     expect(lines[0]).toBe('classe,sens,nombre')
-    expect(lines).toContain('Voiture,Les deux sens,132')
-    expect(lines).toContain('Camion,Les deux sens,10')
+    expect(lines).toContain('Voitures,Les deux sens,132')
+    expect(lines).toContain('Camions,Les deux sens,10')
     // Pas de section passages si l'extra est absent.
     expect(csv).not.toContain('t_s')
   })
@@ -26,10 +26,10 @@ describe('buildResultCsv', () => {
       by_class_direction: { car: { in: 70, out: 58 } },
     }
     const csv = buildResultCsv(result)
-    expect(csv).toContain('Voiture,Entrées,70')
-    expect(csv).toContain('Voiture,Sorties,58')
+    expect(csv).toContain('Voitures,Entrées,70')
+    expect(csv).toContain('Voitures,Sorties,58')
     // Les classes sans détail par sens restent en « Les deux sens ».
-    expect(csv).toContain('Moto,Les deux sens,31')
+    expect(csv).toContain('Motos,Les deux sens,31')
   })
 
   it('ajoute une section passages quand ils sont présents', () => {
@@ -41,6 +41,6 @@ describe('buildResultCsv', () => {
     }
     const csv = buildResultCsv(result)
     expect(csv).toContain('t_s,classe,sens')
-    expect(csv).toContain('12.4,Voiture,Entrées')
+    expect(csv).toContain('12.4,Voitures,Entrées')
   })
 })
