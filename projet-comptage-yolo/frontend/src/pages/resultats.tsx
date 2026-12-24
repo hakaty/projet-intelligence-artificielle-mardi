@@ -1,6 +1,7 @@
 import { Download, FileJson, MessageSquare, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { parseJobExtras } from '@/api/job-extras'
 import { parseResultExtras } from '@/api/result-extras'
 import { useJob, useJobLineReversed } from '@/api/jobs'
 import { mocksForced } from '@/api/mock'
@@ -47,7 +48,8 @@ export function ResultatsPage() {
   }, [job, jobId, navigate])
 
   const extras = useMemo(() => (job?.result ? parseResultExtras(job.result) : {}), [job?.result])
-  const meta = useMemo(() => (jobId ? resolveJobDisplayMeta(jobId) : null), [jobId])
+  const jobExtras = useMemo(() => (job ? parseJobExtras(job) : {}), [job])
+  const meta = useMemo(() => (jobId ? resolveJobDisplayMeta(jobId, jobExtras) : null), [jobId, jobExtras])
 
   if (isError || (job?.status === 'done' && !job.result)) {
     return (

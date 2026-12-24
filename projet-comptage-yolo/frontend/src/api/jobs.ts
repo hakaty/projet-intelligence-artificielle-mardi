@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import { MOCK_JOBS } from './mock'
+import { MOCK_HISTORY_COMPLET, MOCK_JOBS } from './mock'
 import { getSimulatedJob } from './mock/jobs-sim'
 import { withMockFallback } from './mock/with-fallback'
 import type { JobListOut, JobOut, JobStatus } from './types'
@@ -27,7 +27,9 @@ export async function fetchJob(jobId: string): Promise<JobOut> {
     () => {
       const simulated = getSimulatedJob(jobId)
       if (simulated) return simulated
-      const job = MOCK_JOBS.find((candidate) => candidate.job_id === jobId)
+      const job =
+        MOCK_JOBS.find((candidate) => candidate.job_id === jobId) ??
+        MOCK_HISTORY_COMPLET.find((candidate) => candidate.job_id === jobId)
       if (!job) throw new Error('Job introuvable')
       return job
     },

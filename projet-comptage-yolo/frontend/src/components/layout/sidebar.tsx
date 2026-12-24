@@ -1,5 +1,5 @@
 import { BarChart3, History, LogOut, MessageSquare, Plus, ShieldCheck, Video } from 'lucide-react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useHealth } from '@/api/health'
 import { useHistory } from '@/api/jobs'
 import { useAuth } from '@/auth/AuthProvider'
@@ -9,12 +9,16 @@ interface NavItem {
   to: string
   label: string
   icon: typeof Plus
+  /** Par défaut : actif seulement sur `to` exactement. Sinon, préfixe (ex. `/analyse/*`). */
+  isActive?: (pathname: string) => boolean
 }
+
+const startsWith = (prefix: string) => (pathname: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
 
 // « Résultats » s'insère entre Caméras et Historique (voir Main.png) ; traité à part
 // car son lien dépend du dernier job terminé.
 const navItemsBeforeResultats: NavItem[] = [
-  { to: '/analyse', label: 'Nouvelle analyse', icon: Plus },
+  { to: '/analyse', label: 'Nouvelle analyse', icon: Plus, isActive: startsWith('/analyse') },
   { to: '/cameras', label: 'Caméras 511NY', icon: Video },
 ]
 const navItemsAfterResultats: NavItem[] = [
@@ -41,30 +45,24 @@ function roleLabelFr(role: 'user' | 'admin'): string {
 }
 
 function NavEntry({ item }: { item: NavItem }) {
+  const { pathname } = useLocation()
+  const isActive = item.isActive ? item.isActive(pathname) : pathname === item.to
+
   return (
-    <NavLink
+    <Link
       to={item.to}
-      end
-      className={({ isActive }) =>
-        cn(
-          'relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
-          isActive && 'bg-s2 text-ink',
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {isActive && (
-            <span
-              aria-hidden="true"
-              className="absolute top-2.5 bottom-2.5 -left-3 w-1 rounded-r-xs bg-lane"
-            />
-          )}
-          <item.icon aria-hidden="true" size={18} className={isActive ? 'text-lanek' : undefined} />
-          {item.label}
-        </>
+      aria-current={isActive ? 'page' : undefined}
+      className={cn(
+        'relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
+        isActive && 'bg-s2 text-ink',
       )}
-    </NavLink>
+    >
+      {isActive && (
+        <span aria-hidden="true" className="absolute top-2.5 bottom-2.5 -left-3 w-1 rounded-r-xs bg-lane" />
+      )}
+      <item.icon aria-hidden="true" size={18} className={isActive ? 'text-lanek' : undefined} />
+      {item.label}
+    </Link>
   )
 }
 
@@ -107,7 +105,14 @@ export function Sidebar() {
         ))}
 
         {lastCompletedJob ? (
-          <NavEntry item={{ to: `/resultats/${lastCompletedJob.job_id}`, label: 'Résultats', icon: BarChart3 }} />
+          <NavEntry
+            item={{
+              to: `/resultats/${lastCompletedJob.job_id}`,
+              label: 'Résultats',
+              icon: BarChart3,
+              isActive: startsWith('/resultats'),
+            }}
+          />
         ) : (
           <span
             title="Aucune analyse terminée"

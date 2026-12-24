@@ -81,6 +81,28 @@ export interface JobOut {
   error: string | null
 }
 
+export type JobKind = 'video' | 'image' | 'camera'
+
+/**
+ * Champs qui existent déjà en base (`MediaFile.created_at`, `.kind`,
+ * `CountingJob.model_version`…) mais pas dans `JobOut` : proposés à Malak dans
+ * `docs/integration-front.md` (section Historique). Tous optionnels — un champ absent
+ * est masqué proprement (jamais inventé), sauf dans le mock « complet », signalé.
+ */
+export interface JobOutExtras {
+  created_at?: string
+  finished_at?: string
+  /** Le fichier est aujourd'hui renommé `job_id` + extension : le nom d'origine n'est pas gardé. */
+  original_filename?: string
+  kind?: JobKind
+  model_version?: string
+  confidence?: number
+  /** Vidéo supprimée par la purge 24 h ; les chiffres, eux, restent. */
+  media_purged?: boolean
+}
+
+export type JobOutWithExtras = JobOut & JobOutExtras
+
 export interface JobListOut {
   jobs: JobOut[]
 }

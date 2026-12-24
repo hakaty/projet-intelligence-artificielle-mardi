@@ -10,10 +10,10 @@ export interface ComingSoonRoute {
  * avec le bon fil d'Ariane et le bon titre ; le contenu arrive écran par écran
  * dans les tâches suivantes (F02…).
  */
-// /analyse, /cameras, /analyse/reglages, /analyse/:jobId (F03), /resultats/:jobId et
-// /resultats/image/:id (F04) ont leur écran dédié : plus des pages « À venir ».
+// /analyse, /cameras, /analyse/reglages, /analyse/:jobId (F03), /resultats/:jobId,
+// /resultats/image/:id (F04) et /historique (F05) ont leur écran dédié : plus des
+// pages « À venir ».
 export const comingSoonRoutes: ComingSoonRoute[] = [
-  { path: '/historique', breadcrumb: 'Historique', title: 'Historique' },
   { path: '/assistant', breadcrumb: 'Assistant', title: 'Assistant' },
   // /interdit a un écran dédié (InterditPage) depuis F02 : plus une page « À venir ».
   { path: '/admin/comptes', breadcrumb: 'Administration', title: 'Comptes' },

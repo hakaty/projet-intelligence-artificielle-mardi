@@ -33,10 +33,10 @@ const LINE_POSITIONS: { value: LinePosition; label: string }[] = [
 ]
 
 const CLASS_LEGEND = [
-  { key: 'car', label: 'Voiture', varName: '--car' },
-  { key: 'moto', label: 'Moto', varName: '--moto' },
+  { key: 'car', label: 'Voitures', varName: '--car' },
+  { key: 'moto', label: 'Motos', varName: '--moto' },
   { key: 'bus', label: 'Bus', varName: '--bus' },
-  { key: 'truck', label: 'Camion', varName: '--truck' },
+  { key: 'truck', label: 'Camions', varName: '--truck' },
 ] as const
 
 export function AnalyseReglagesPage() {

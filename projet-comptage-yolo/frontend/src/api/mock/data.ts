@@ -1,4 +1,4 @@
-import type { CountOutWithExtras, HealthOut, JobOut, Passage, UserOut } from '@/api/types'
+import type { CountOutWithExtras, HealthOut, JobOut, JobOutWithExtras, Passage, UserOut } from '@/api/types'
 
 /**
  * Données simulées, au même format que `schemas.py`, reprises de
@@ -133,3 +133,117 @@ export const MOCK_JOB_META: Record<string, { fileName: string; confidence: numbe
 export function latestCompletedMockJob(): JobOut | undefined {
   return MOCK_JOBS.find((job) => job.status === 'done')
 }
+
+/**
+ * Jeu « complet » de l'Historique (F05) : les 7 lignes exactes de `Historique.dc.html`
+ * puis des entrées générées pour atteindre les totaux de la maquette (42 analyses,
+ * 27 vidéos/6 images/9 caméras, 38 terminées). Signalé par le bandeau « Données simulées ».
+ */
+function historyItem(
+  jobId: string,
+  createdAt: string,
+  fileName: string,
+  kind: 'video' | 'image' | 'camera',
+  status: 'done' | 'failed' | 'running',
+  total: number | null,
+  mediaPurged = false,
+): JobOutWithExtras {
+  const byClass: Record<string, number> =
+    total === null
+      ? {}
+      : {
+          car: Math.round(total * 0.73),
+          motorcycle: Math.round(total * 0.18),
+          bus: Math.round(total * 0.03),
+          truck: Math.max(0, total - Math.round(total * 0.73) - Math.round(total * 0.18) - Math.round(total * 0.03)),
+        }
+  const inCount = total === null ? 0 : Math.round(total * 0.55)
+  const result =
+    total === null
+      ? null
+      : { ...countOut(total, byClass, { in: inCount, out: total - inCount }), processing_s: Math.max(2, Math.round(total * 0.23)) }
+  return {
+    job_id: jobId,
+    status,
+    progress: status === 'running' ? 0.5 : status === 'failed' ? 0.4 : 1,
+    error: status === 'failed' ? 'Vidéo illisible : codec non supporté' : null,
+    result,
+    created_at: createdAt,
+    original_filename: fileName,
+    kind,
+    model_version: 'YOLO26n',
+    confidence: 0.4,
+    media_purged: mediaPurged,
+  }
+}
+
+const EXACT_HISTORY_ROWS: JobOutWithExtras[] = [
+  historyItem('hist-rond-point-hassan2', '2026-10-27T15:12:00Z', 'rond_point_hassan2.jpg', 'image', 'done', 7),
+  historyItem('hist-carrefour-maarif', '2026-10-27T14:05:00Z', 'carrefour_maarif.mp4', 'video', 'done', 176),
+  historyItem('hist-i495-48th', '2026-10-27T11:42:00Z', 'I-495 @ 48th St', 'camera', 'done', 312),
+  historyItem('hist-bd-zerktouni', '2026-10-26T17:20:00Z', 'bd_zerktouni.mp4', 'video', 'done', 96),
+  historyItem('hist-autoroute-a1', '2026-10-26T16:58:00Z', 'autoroute_A1.mp4', 'video', 'failed', null),
+  historyItem('hist-route-nuit', '2026-10-25T09:31:00Z', 'route_nuit.mp4', 'video', 'done', 58, true),
+  historyItem('hist-ny25a-main', '2026-10-24T18:10:00Z', 'NY-25A @ Main St', 'camera', 'done', 128, true),
+]
+
+function buildFillerHistoryRows(): JobOutWithExtras[] {
+  const rows: JobOutWithExtras[] = []
+  const videoNames = [
+    'avenue_hassan2', 'rue_zerktouni', 'boulevard_anfa', 'route_cote', 'carrefour_maarif_soir',
+    'autoroute_a3', 'pont_sidi', 'avenue_fal', 'rue_tanger', 'carrefour_gare',
+    'boulevard_zerktouni_nuit', 'route_azemmour', 'avenue_mohammed6', 'rue_oued', 'carrefour_place',
+    'route_nationale1', 'boulevard_corniche', 'avenue_liberte', 'rue_marrakech', 'carrefour_anfa',
+    'route_casa_rabat', 'autoroute_a7', 'rue_ibnsina',
+  ]
+  const imageNames = ['place_mohammed5', 'rond_point_zerktouni', 'carrefour_fes', 'entree_ville', 'place_nations']
+  const cameraNames = [
+    'I-87 @ Exit 4', 'I-90 @ Exit 24', 'Broadway @ W 34th', 'NY-27 @ Sunrise Hwy',
+    'I-278 @ Exit 2', 'NY-9A @ Chambers St', 'I-495 @ 112th St',
+  ]
+
+  const day = 23
+  videoNames.forEach((name, index) => {
+    const failed = index === 2 || index === 9
+    const running = index === 0
+    rows.push(
+      historyItem(
+        `hist-video-filler-${index}`,
+        `2026-10-${String(Math.max(1, day - index)).padStart(2, '0')}T${String(8 + (index % 10)).padStart(2, '0')}:${String((index * 7) % 60).padStart(2, '0')}:00Z`,
+        `${name}.mp4`,
+        'video',
+        failed ? 'failed' : running ? 'running' : 'done',
+        failed || running ? null : 40 + index * 11,
+        index % 5 === 0 && !failed && !running,
+      ),
+    )
+  })
+  imageNames.forEach((name, index) => {
+    rows.push(
+      historyItem(
+        `hist-image-filler-${index}`,
+        `2026-10-${String(Math.max(1, 20 - index)).padStart(2, '0')}T${String(9 + index).padStart(2, '0')}:15:00Z`,
+        `${name}.jpg`,
+        'image',
+        'done',
+        4 + index * 2,
+      ),
+    )
+  })
+  cameraNames.forEach((name, index) => {
+    rows.push(
+      historyItem(
+        `hist-camera-filler-${index}`,
+        `2026-10-${String(Math.max(1, 19 - index)).padStart(2, '0')}T${String(10 + index).padStart(2, '0')}:05:00Z`,
+        name,
+        'camera',
+        'done',
+        90 + index * 14,
+        index % 4 === 0,
+      ),
+    )
+  })
+  return rows
+}
+
+export const MOCK_HISTORY_COMPLET: JobOutWithExtras[] = [...EXACT_HISTORY_ROWS, ...buildFillerHistoryRows()]
