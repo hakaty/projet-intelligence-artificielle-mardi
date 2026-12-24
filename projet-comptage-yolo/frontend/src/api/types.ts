@@ -18,6 +18,46 @@ export interface UserOut {
   role: Role
 }
 
+/**
+ * Champs qui n'existent pas encore dans `UserOut` (contrat Malak) mais proposés dans
+ * `docs/integration-front.md` : nom affiché, statut actif/inactif, dates. Tous
+ * optionnels — un champ absent est affiché « — », jamais inventé.
+ */
+export interface UserOutExtras {
+  name?: string
+  active?: boolean
+  created_at?: string
+  last_login_at?: string
+  analyses_count?: number
+}
+
+export type UserOutWithExtras = UserOut & UserOutExtras
+
+export type DocumentStatus = 'indexe' | 'en_cours' | 'erreur' | 'a_indexer'
+
+/**
+ * Corpus RAG (admin) : aucune route n'existe encore (Mehdi), voir
+ * `docs/integration-front.md`. Format proposé pour `GET /v1/rag/documents`.
+ */
+export interface RagDocumentOut {
+  id: string
+  title: string
+  source: string
+  passages: number | null
+  added_at: string
+  status: DocumentStatus
+}
+
+export type ServiceState = 'ok' | 'degrade' | 'ko' | 'inconnu'
+
+export interface ServiceStatusOut {
+  id: string
+  name: string
+  state: ServiceState
+  detail: string | null
+  checked_at: string | null
+}
+
 export interface Token {
   access_token: string
   token_type: string

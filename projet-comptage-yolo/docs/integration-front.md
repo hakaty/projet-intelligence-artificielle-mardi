@@ -320,3 +320,150 @@ n'existe pas (404) : le front affiche le message d'indisponibilité en usage ré
 transcription d'exemple en mode mock (`VITE_USE_MOCKS=true`, y compris en tests
 Playwright). `POST /v1/rag/ask` répond 503 tant que `rag/assistant/service.py` n'est pas
 livré : le front retombe automatiquement sur `MOCK_RAG_ENTRIES`.
+
+---
+
+# Administration (F07) — comptes, corpus RAG, supervision
+
+Rédigé par le Front (Membre 3) pour Malak (Membre 2, API/comptes/supervision) et El
+Mehdi (Membre 4, corpus RAG). Ne modifie ni `backend/`, ni `rag/` : propositions à
+valider avant tout changement de schéma ou de route.
+
+## Constat
+
+`GET /v1/admin/users` renvoie aujourd'hui `UserOut[] {id, email, role}` seulement — pas
+de nom, pas de statut actif/inactif, pas de dates. Et surtout, **aucune route de
+création, modification, suppression ou réinitialisation de mot de passe n'existe**
+(`UserCreate {email, password, role}` est défini dans `schemas.py` mais sans route qui
+l'utilise). Le corpus RAG n'a aucune route (liste, ajout, suppression, réindexation).
+La supervision n'a que `GET /health` (statut + version de l'API) : rien pour la base,
+MLflow, Qdrant, le modèle ou l'assistant RAG.
+
+Les trois écrans (`/admin/comptes`, `/admin/corpus`, `/admin/supervision`) fonctionnent
+donc avec des actions simulées (créer/modifier/supprimer un compte, réinitialiser un mot
+de passe, gérer le corpus) appliquées en local sur le cache `@tanstack/react-query`,
+toujours signalées par le bandeau « Données simulées ». Seules deux routes réelles sont
+utilisées : `GET /v1/admin/users` (lecture) et `POST /v1/admin/purge` (purge réelle).
+
+## 1. Champs optionnels proposés sur `UserOut`
+
+```python
+class UserOut(BaseModel):
+    id: int
+    email: str
+    role: Role
+    name: str | None = None
+    active: bool | None = None
+    created_at: str | None = None       # ISO 8601
+    last_login_at: str | None = None    # ISO 8601
+    analyses_count: int | None = None
+```
+
+Tous optionnels : un champ absent est affiché « — » (jamais inventé), sauf `active`
+dont l'absence masque complètement le badge de statut (voir `src/pages/admin-comptes.tsx`).
+
+## 2. Routes de gestion des comptes (proposées)
+
+| Route | Méthode | Entrée | Sortie | Remarque |
+|---|---|---|---|---|
+| `/v1/admin/users` | `POST` | `UserCreate` (déjà dans `schemas.py`) | `UserOut` | mot de passe temporaire fourni par l'admin ou généré côté front |
+| `/v1/admin/users/{id}` | `PATCH` | `{"email"?: str, "role"?: Role, "active"?: bool}` | `UserOut` | modification partielle |
+| `/v1/admin/users/{id}` | `DELETE` | — | 204 | |
+| `/v1/admin/users/{id}/reset-password` | `POST` | — | `{"password": str}` | le mot de passe temporaire n'est renvoyé qu'une fois, jamais journalisé |
+
+Exemple `PATCH` (désactivation) :
+
+```json
+// requête
+{ "active": false }
+// réponse
+{ "id": 201, "email": "hajar@commune-casa.ma", "role": "user", "active": false }
+```
+
+### Règles de protection (à appliquer aussi côté serveur)
+
+Le front applique déjà ces règles (`src/lib/admin-protections.ts`), mais elles doivent
+être dupliquées côté API pour rester valables si un appel direct contourne l'UI :
+
+- un compte ne peut pas se supprimer, se désactiver, ni changer son propre rôle ;
+- le dernier compte avec `role=admin` ne peut être ni supprimé, ni désactivé, ni
+  rétrogradé (réponse proposée : `409 Conflict` avec un message explicite).
+
+## 3. Routes du corpus RAG (proposées, Mehdi)
+
+| Route | Méthode | Entrée | Sortie |
+|---|---|---|---|
+| `/v1/rag/documents` | `GET` | — | `RagDocumentOut[]` |
+| `/v1/rag/documents` | `POST` | `multipart/form-data` (`file`: PDF/MD/TXT) | `RagDocumentOut` (`status="en_cours"`) |
+| `/v1/rag/documents/{id}` | `DELETE` | — | 204 |
+| `/v1/rag/documents/reindex` | `POST` | — | 202 (statut consultable via `GET /v1/rag/documents`) |
+
+```python
+class RagDocumentOut(BaseModel):
+    id: str
+    title: str
+    source: str
+    passages: int | None = None
+    added_at: str  # ISO 8601
+    status: Literal["indexe", "en_cours", "erreur", "a_indexer"]
+```
+
+Exemple :
+
+```json
+{
+  "id": "doc-loi-52-05",
+  "title": "Loi 52-05 portant Code de la route",
+  "source": "narsa.ma · modifiée par la loi 116-14",
+  "passages": 612,
+  "added_at": "2026-10-18T00:00:00Z",
+  "status": "indexe"
+}
+```
+
+## 4. Route de supervision (proposée)
+
+```python
+class ServiceStatusOut(BaseModel):
+    id: str
+    name: str
+    state: Literal["ok", "degrade", "ko", "inconnu"]
+    detail: str | None = None
+    checked_at: str | None = None  # ISO 8601
+```
+
+`GET /v1/admin/status` renverrait un `ServiceStatusOut[]` pour la base SQLite, MLflow,
+Qdrant, le modèle YOLO et l'assistant RAG (l'API elle-même reste vérifiée via
+`GET /health`, déjà réel). Exemple :
+
+```json
+[
+  { "id": "sqlite", "name": "Base SQLite", "state": "ok", "detail": "lecture/écriture · 2 ms", "checked_at": "2026-10-27T15:31:00Z" },
+  { "id": "qdrant", "name": "Qdrant", "state": "ko", "detail": "connexion refusée", "checked_at": "2026-10-27T15:31:00Z" }
+]
+```
+
+**Important, propre à cet écran** : tant que cette route n'existe pas, le front
+n'affiche **pas** de valeur simulée comme si elle était réelle en usage normal — un état
+« En ligne » inventé pour un service de supervision serait trompeur. Il affiche
+« Inconnu » (gris) sauf en mode mock explicite (`VITE_USE_MOCKS=true`, dev et tests).
+C'est une exception volontaire au principe habituel « 503/réseau → mock » suivi
+ailleurs dans le projet (voir `src/api/admin.ts::fetchServiceStatuses`).
+
+## Lecture défensive côté front
+
+`src/api/types.ts` définit `UserOutExtras`, `RagDocumentOut` et `ServiceStatusOut`.
+`src/api/mock/data.ts` fournit `MOCK_ADMIN_USERS`, `MOCK_RAG_DOCUMENTS` et
+`MOCK_SERVICE_STATUSES`, repris des maquettes `AdminComptes.dc.html`,
+`AdminCorpus.dc.html` et `AdminSupervision.dc.html`. `src/api/admin.ts` centralise les
+mutations simulées (créer/modifier/supprimer un compte, réinitialiser un mot de passe,
+ajouter/supprimer/réindexer un document) sur le cache React Query, pour que l'écran se
+comporte normalement même sans aucune des routes proposées ci-dessus.
+
+## Statut (F07)
+
+Proposition seulement : `backend/`, `rag/` non modifiés. `GET /v1/admin/users` et
+`POST /v1/admin/purge` sont déjà réels et utilisés tels quels ; toutes les autres
+actions (création/modification/suppression de compte, réinitialisation de mot de passe,
+corpus RAG, statuts de service autres que l'API) sont simulées et clairement signalées
+par le bandeau « Données simulées ».

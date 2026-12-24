@@ -10,6 +10,7 @@ const buttonVariants = cva(
         primary: 'bg-lane text-onlane shadow-sm hover:bg-laneh',
         secondary: 'border border-ln bg-s1 text-ink hover:bg-s2',
         ghost: 'bg-transparent text-mut hover:bg-s2 hover:text-ink',
+        danger: 'bg-[var(--ko)] text-white shadow-sm hover:opacity-90',
       },
       size: {
         default: 'min-h-11 px-6',
