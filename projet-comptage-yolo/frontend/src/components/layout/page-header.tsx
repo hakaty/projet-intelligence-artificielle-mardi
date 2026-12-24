@@ -7,7 +7,7 @@ export function PageHeader({
   actions,
 }: {
   breadcrumb: string
-  title: string
+  title: ReactNode
   actions?: ReactNode
 }) {
   return (
