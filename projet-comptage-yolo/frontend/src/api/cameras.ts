@@ -1,13 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from './client'
 import { withMockFallback } from './mock/with-fallback'
-import type { CameraOut } from './types'
+import type { CameraCaptureIn, CameraOut, DetectionOut } from './types'
 
 /** Reprend `docs/maquette/sources/Cameras.dc.html` : caméras 511NY de démonstration. */
 const MOCK_CAMERAS: CameraOut[] = [
   { id: 'cam-511ny-495-48th', name: 'I-495 @ 48th St', location: 'Queens, NY' },
   { id: 'cam-511ny-25a-main', name: 'NY-25A @ Main St', location: 'Nassau, NY' },
 ]
+
+const MOCK_CAPTURE_DETECTION: DetectionOut = {
+  boxes: [
+    { label: 'car', confidence: 0.88, x1: 236, y1: 70, x2: 282, y2: 106, track_id: 1 },
+    { label: 'truck', confidence: 0.81, x1: 330, y1: 138, x2: 410, y2: 200, track_id: 2 },
+  ],
+  counts: { car: 1, motorcycle: 0, bus: 0, truck: 1 },
+}
 
 /** GET /v1/cameras : contrat Membre 4 (503 tant que le module n'est pas livré). */
 export async function fetchCameras(): Promise<CameraOut[]> {
@@ -17,6 +25,25 @@ export async function fetchCameras(): Promise<CameraOut[]> {
   )
 }
 
+/** POST /v1/cameras/{id}/capture : capture courte + détection synchrone. */
+export async function captureCamera(cameraId: string, durationSeconds: number): Promise<DetectionOut> {
+  return withMockFallback(
+    async () => {
+      const payload: CameraCaptureIn = { camera_id: cameraId, duration_seconds: durationSeconds }
+      const { data } = await api.post<DetectionOut>(`/v1/cameras/${cameraId}/capture`, payload)
+      return data
+    },
+    () => MOCK_CAPTURE_DETECTION,
+  )
+}
+
 export function useCameras() {
   return useQuery({ queryKey: ['cameras'], queryFn: fetchCameras })
+}
+
+export function useCameraCapture() {
+  return useMutation({
+    mutationFn: ({ cameraId, durationSeconds }: { cameraId: string; durationSeconds: number }) =>
+      captureCamera(cameraId, durationSeconds),
+  })
 }

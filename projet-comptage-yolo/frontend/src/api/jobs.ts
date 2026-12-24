@@ -1,8 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from './client'
 import { MOCK_JOBS } from './mock'
+import { getSimulatedJob } from './mock/jobs-sim'
 import { withMockFallback } from './mock/with-fallback'
-import type { JobListOut, JobOut } from './types'
+import type { JobListOut, JobOut, JobStatus } from './types'
+
+const POLL_INTERVAL_MS = 2000
+
+/** Toutes les 2 s pendant pending/running, arrêté dès que le job est done ou failed. */
+export function jobPollInterval(status: JobStatus | undefined): number | false {
+  return status === 'pending' || status === 'running' ? POLL_INTERVAL_MS : false
+}
 
 /** GET /v1/history (alias de /v1/jobs) : historique des jobs du compte. */
 export async function fetchHistory(): Promise<JobListOut> {
@@ -17,6 +25,8 @@ export async function fetchJob(jobId: string): Promise<JobOut> {
   return withMockFallback(
     async () => (await api.get<JobOut>(`/v1/jobs/${jobId}`)).data,
     () => {
+      const simulated = getSimulatedJob(jobId)
+      if (simulated) return simulated
       const job = MOCK_JOBS.find((candidate) => candidate.job_id === jobId)
       if (!job) throw new Error('Job introuvable')
       return job
@@ -33,10 +43,6 @@ export function useJob(jobId: string | undefined, pollWhileActive = false) {
     queryKey: ['job', jobId],
     queryFn: () => fetchJob(jobId as string),
     enabled: !!jobId,
-    refetchInterval: (query) => {
-      if (!pollWhileActive) return false
-      const status = query.state.data?.status
-      return status === 'pending' || status === 'running' ? 2000 : false
-    },
+    refetchInterval: (query) => (pollWhileActive ? jobPollInterval(query.state.data?.status) : false),
   })
 }

@@ -4,10 +4,18 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
+import { useHealth } from '@/api/health'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/auth/AuthProvider'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
+import { RoadScene } from '@/components/ui/road-scene'
+
+const STATS = [
+  { value: '4', label: 'classes COCO' },
+  { value: '2', label: 'sens de passage' },
+  { value: '< 1 min', label: 'pour 2 min de vidéo' },
+] as const
 
 const connexionSchema = z.object({
   email: z.string().email('Adresse e-mail invalide'),
@@ -34,6 +42,7 @@ export function ConnexionPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { login } = useAuth()
+  const { data: health } = useHealth()
   const navigate = useNavigate()
   const location = useLocation()
   const requestedPath = (location.state as { from?: { pathname: string } } | null)?.from?.pathname
@@ -61,40 +70,60 @@ export function ConnexionPage() {
   })
 
   return (
-    <div className="grid min-h-screen bg-s0 text-ink lg:grid-cols-2">
-      <div className="absolute top-6 right-6 lg:static lg:order-2 lg:flex lg:justify-end lg:p-10">
+    <div className="relative min-h-screen bg-s0 text-ink">
+      <div className="absolute top-6 right-6 z-10">
         <ThemeToggle />
       </div>
 
-      <section
-        aria-hidden="true"
-        className="hidden flex-col justify-between bg-ink p-10 text-white lg:order-1 lg:flex"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex size-8 flex-col items-center justify-center gap-[3px] rounded-control bg-white/10">
-            <span className="h-[3px] w-3.5 rounded-xs bg-lane" />
-            <span className="h-[3px] w-3.5 rounded-xs bg-lane opacity-55" />
-            <span className="h-[3px] w-3.5 rounded-xs bg-lane opacity-25" />
-          </span>
-          <span className="text-[17px] font-semibold tracking-tight">Comptage YOLO</span>
-        </div>
-        <div className="flex flex-col gap-4">
-          <h2 className="m-0 text-4xl leading-tight font-semibold tracking-tight">
-            Comptez sans compter.
-          </h2>
-          <p className="max-w-sm text-white/70">
-            Déposez une vidéo de carrefour, tracez une ligne : YOLO26n détecte, suit et compte
-            chaque véhicule, par classe et par sens.
+      <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+        <section
+          aria-hidden="true"
+          className="relative hidden flex-col justify-between gap-12 overflow-hidden bg-[#070a10] p-12 text-white lg:flex"
+        >
+          <RoadScene withLane />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(7,10,16,0.92) 0%, rgba(7,10,16,0.8) 35%, rgba(7,10,16,0.78) 70%, rgba(7,10,16,0.5) 100%)',
+            }}
+          />
+          <div className="relative flex items-center gap-3">
+            <span className="flex size-9 flex-col items-center justify-center gap-[3px] rounded-control bg-white/10">
+              <span className="h-[3px] w-4 rounded-xs bg-lane" />
+              <span className="h-[3px] w-4 rounded-xs bg-lane opacity-55" />
+              <span className="h-[3px] w-4 rounded-xs bg-lane opacity-25" />
+            </span>
+            <span className="text-lg font-semibold tracking-tight">Comptage YOLO</span>
+          </div>
+          <div className="relative flex max-w-lg flex-col gap-6">
+            <h2 className="m-0 text-5xl leading-[1.05] font-semibold tracking-tight">
+              Comptez sans compter.
+            </h2>
+            <p className="m-0 text-[15px] leading-6 text-white/60">
+              Déposez une vidéo de carrefour, tracez une ligne : YOLO26n détecte, suit et compte
+              chaque véhicule, par classe et par sens.
+            </p>
+            <div className="grid grid-cols-3 gap-4 pt-2">
+              {STATS.map((stat) => (
+                <div key={stat.label} className="flex flex-col gap-1 border-t border-[#263049] pt-4">
+                  <span className="font-mono text-[28px] leading-8 font-medium">{stat.value}</span>
+                  <span className="text-[13px] text-white/60">{stat.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="relative m-0 text-xs text-white/50">
+            Module Applications intelligentes · S2 · sujet n°8
           </p>
-        </div>
-        <p className="text-xs text-white/50">Module Applications intelligentes · S2 · sujet n°8</p>
-      </section>
+        </section>
 
-      <section className="flex flex-col justify-center gap-8 px-6 py-16 lg:order-1 lg:px-20">
-        <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-3xl font-semibold tracking-tight">Connexion</h1>
-          <p className="m-0 text-mut">Accès réservé aux comptes créés par l'administrateur.</p>
-        </div>
+        <section className="flex flex-col justify-center gap-8 px-6 py-16 lg:px-20">
+          <div className="flex flex-col gap-2">
+            <h1 className="m-0 text-3xl font-semibold tracking-tight">Connexion</h1>
+            <p className="m-0 text-mut">Accès réservé aux comptes créés par l'administrateur.</p>
+          </div>
 
         <form onSubmit={onSubmit} className="flex max-w-sm flex-col gap-5" noValidate>
           {formError && (
@@ -179,8 +208,19 @@ export function ConnexionPage() {
             Mot de passe oublié ? Demandez une réinitialisation à l'administrateur de la
             plateforme.
           </p>
+
+          <div className="flex items-center justify-between gap-3 border-t border-ln pt-6 text-xs text-mut">
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
+              Service en ligne
+            </span>
+            <span className="font-mono">
+              API v1 · YOLO26n · {health?.version ?? 'v…'}
+            </span>
+          </div>
         </form>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

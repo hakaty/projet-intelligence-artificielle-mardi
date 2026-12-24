@@ -10,11 +10,9 @@ export interface ComingSoonRoute {
  * avec le bon fil d'Ariane et le bon titre ; le contenu arrive écran par écran
  * dans les tâches suivantes (F02…).
  */
+// /analyse, /cameras, /analyse/reglages et /analyse/:jobId ont leur écran dédié depuis
+// F03 : plus des pages « À venir ».
 export const comingSoonRoutes: ComingSoonRoute[] = [
-  { path: '/analyse', breadcrumb: 'Analyse / Étape 1 sur 3 : choisir le média', title: 'Nouvelle analyse' },
-  { path: '/cameras', breadcrumb: 'Analyse', title: 'Caméras 511NY' },
-  { path: '/analyse/reglages', breadcrumb: 'Analyse / Étape 2 sur 3 : ligne et réglages', title: 'Ligne et réglages' },
-  { path: '/analyse/:jobId', breadcrumb: 'Analyse / Étape 3 sur 3 : comptage', title: 'Comptage en cours' },
   { path: '/resultats/:jobId', breadcrumb: 'Résultats', title: "Résultats de l'analyse" },
   { path: '/resultats/image/:id', breadcrumb: 'Résultats', title: "Résultat de l'image" },
   { path: '/historique', breadcrumb: 'Historique', title: 'Historique' },

@@ -2,6 +2,10 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AdminRoute } from '@/auth/AdminRoute'
 import { ProtectedRoute } from '@/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/app-shell'
+import { AnalyseJobPage } from '@/pages/analyse-job'
+import { AnalyseReglagesPage } from '@/pages/analyse-reglages'
+import { AnalysePage } from '@/pages/analyse'
+import { CamerasPage } from '@/pages/cameras'
 import { ComingSoonPage } from '@/pages/coming-soon'
 import { ConnexionPage } from '@/pages/connexion'
 import { InterditPage } from '@/pages/interdit'
@@ -20,6 +24,10 @@ export function AppRoutes() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Navigate to="/analyse" replace />} />
           <Route path="/interdit" element={<InterditPage />} />
+          <Route path="/analyse" element={<AnalysePage />} />
+          <Route path="/cameras" element={<CamerasPage />} />
+          <Route path="/analyse/reglages" element={<AnalyseReglagesPage />} />
+          <Route path="/analyse/:jobId" element={<AnalyseJobPage />} />
 
           {standardRoutes.map((route) => (
             <Route
