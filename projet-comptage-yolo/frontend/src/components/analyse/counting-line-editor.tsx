@@ -15,9 +15,12 @@ type HandleKey = 'a' | 'b'
 export function CountingLineEditor({
   line,
   onChange,
+  reversed = false,
 }: {
   line: CountingLine
   onChange: (next: CountingLine) => void
+  /** « Inverser les sens » : échange les libellés Entrées/Sorties affichés (F04). */
+  reversed?: boolean
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState<HandleKey | null>(null)
@@ -93,18 +96,38 @@ export function CountingLineEditor({
       </svg>
 
       <span
+        data-testid="line-label-top"
         className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-[#070a10cc] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white"
         style={{ left: `${((line.a.x + line.b.x) / 2) * 100}%`, top: `${((line.a.y + line.b.y) / 2) * 100 - 9}%` }}
       >
-        <ArrowDown aria-hidden="true" size={14} />
-        Entrées
+        {reversed ? (
+          <>
+            <ArrowUp aria-hidden="true" size={14} />
+            Sorties
+          </>
+        ) : (
+          <>
+            <ArrowDown aria-hidden="true" size={14} />
+            Entrées
+          </>
+        )}
       </span>
       <span
+        data-testid="line-label-bottom"
         className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full bg-[#070a10cc] px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white/70"
         style={{ left: `${((line.a.x + line.b.x) / 2) * 100}%`, top: `${((line.a.y + line.b.y) / 2) * 100 + 9}%` }}
       >
-        <ArrowUp aria-hidden="true" size={14} />
-        Sorties
+        {reversed ? (
+          <>
+            <ArrowDown aria-hidden="true" size={14} />
+            Entrées
+          </>
+        ) : (
+          <>
+            <ArrowUp aria-hidden="true" size={14} />
+            Sorties
+          </>
+        )}
       </span>
 
       {(['a', 'b'] as const).map((key) => {

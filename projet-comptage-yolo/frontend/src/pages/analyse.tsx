@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useDetectImage } from '@/api/analyse'
+import { setImageResult } from '@/api/image-result-cache'
 import { AnalyseSteps } from '@/components/analyse/analyse-steps'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -112,9 +113,10 @@ export function AnalysePage() {
   async function handleContinue() {
     if (!file) return
     if (kind === 'image') {
-      const result = await detectImage.mutateAsync({ file, confidence: 0.5 })
+      const confidence = 0.5
+      const result = await detectImage.mutateAsync({ file, confidence })
       const id = crypto.randomUUID()
-      queryClient.setQueryData(['detection-image', id], result)
+      setImageResult(queryClient, id, { result, imageUrl: URL.createObjectURL(file), confidence, fileName: file.name })
       navigate(`/resultats/image/${id}`)
       return
     }

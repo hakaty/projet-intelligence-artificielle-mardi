@@ -1,14 +1,16 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, FileClock, Image, RotateCcw, ScanLine, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useCountVideo } from '@/api/analyse'
-import { useJob } from '@/api/jobs'
+import { setJobLineReversed, useJob } from '@/api/jobs'
 import { AnalyseSteps } from '@/components/analyse/analyse-steps'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { RoadScene } from '@/components/ui/road-scene'
-import { getLastCountSettings } from '@/lib/analyse-session'
+import { getLastCountSettings, setLastCountSettings } from '@/lib/analyse-session'
 import { toPixelLine } from '@/lib/counting-line'
+import { getJobMeta, setJobMeta } from '@/lib/job-meta'
 
 const PIPELINE_STEPS = [
   { title: 'Décodage de la vidéo', detail: 'Lecture du fichier et extraction des images.' },
@@ -40,6 +42,7 @@ function useElapsedSeconds(running: boolean): number {
 export function AnalyseJobPage() {
   const { jobId } = useParams<{ jobId: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const countVideo = useCountVideo()
   const { data: job } = useJob(jobId, true)
   const isActive = job?.status === 'pending' || job?.status === 'running'
@@ -57,11 +60,20 @@ export function AnalyseJobPage() {
       navigate('/analyse')
       return
     }
-    const pixelLine = toPixelLine(settings.line, settings.videoWidth, settings.videoHeight)
+    const pixelLine = toPixelLine(settings.line, settings.videoWidth, settings.videoHeight, settings.reversed)
     const newJob = await countVideo.mutateAsync({
       file: settings.file,
       line: pixelLine,
       confidence: settings.confidence,
+    })
+    setLastCountSettings(settings)
+    setJobLineReversed(queryClient, newJob.job_id, settings.reversed)
+    const previousMeta = jobId ? getJobMeta(jobId) : undefined
+    setJobMeta(newJob.job_id, {
+      fileName: previousMeta?.fileName ?? settings.file.name,
+      confidence: settings.confidence,
+      createdAt: new Date().toISOString(),
+      modelVersion: previousMeta?.modelVersion ?? 'YOLO26n',
     })
     navigate(`/analyse/${newJob.job_id}`, { replace: true })
   }

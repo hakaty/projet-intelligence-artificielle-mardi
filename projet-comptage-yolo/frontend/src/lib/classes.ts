@@ -26,6 +26,18 @@ export const DIRECTION_LABEL_FR: Record<DirectionKey, string> = {
   out: 'Sorties',
 }
 
+/** Variable CSS de couleur (`--car`, `--moto`…) pour une classe, en français ou en anglais. */
+const CLASS_COLOR_VAR: Record<VehicleClass, string> = {
+  voiture: '--car',
+  moto: '--moto',
+  bus: '--bus',
+  camion: '--truck',
+}
+
+export function classColorVar(vehicleClass: VehicleClass): string {
+  return CLASS_COLOR_VAR[vehicleClass]
+}
+
 function isApiVehicleClass(value: string): value is ApiVehicleClass {
   return value in CLASS_LABEL_FR
 }

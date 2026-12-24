@@ -1,14 +1,23 @@
-import { ArrowLeft, Loader2, Play } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Loader2, Play, Repeat } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCountVideo } from '@/api/analyse'
+import { setJobLineReversed } from '@/api/jobs'
 import { AnalyseSteps } from '@/components/analyse/analyse-steps'
 import { CountingLineEditor } from '@/components/analyse/counting-line-editor'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { RoadScene } from '@/components/ui/road-scene'
 import { getAnalyseVideo, setLastCountSettings } from '@/lib/analyse-session'
-import { defaultCountingLine, toPixelLine, type CountingLine } from '@/lib/counting-line'
+import {
+  applyLinePosition,
+  defaultCountingLine,
+  toPixelLine,
+  type CountingLine,
+  type LinePosition,
+} from '@/lib/counting-line'
+import { setJobMeta } from '@/lib/job-meta'
 import { extractFirstFrame } from '@/lib/video-frame'
 
 const CONFIDENCE_PRESETS = [
@@ -16,6 +25,12 @@ const CONFIDENCE_PRESETS = [
   { value: 0.4, label: 'Recommandé' },
   { value: 0.6, label: 'Plus strict' },
 ] as const
+
+const LINE_POSITIONS: { value: LinePosition; label: string }[] = [
+  { value: 'haut', label: 'Haut' },
+  { value: 'milieu', label: 'Milieu' },
+  { value: 'bas', label: 'Bas' },
+]
 
 const CLASS_LEGEND = [
   { key: 'car', label: 'Voiture', varName: '--car' },
@@ -26,11 +41,14 @@ const CLASS_LEGEND = [
 
 export function AnalyseReglagesPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const countVideo = useCountVideo()
   const [session] = useState(() => getAnalyseVideo())
   const [frame, setFrame] = useState<{ dataUrl: string | null; width: number; height: number } | null>(null)
   const [frameError, setFrameError] = useState(false)
   const [line, setLine] = useState<CountingLine>(defaultCountingLine)
+  const [position, setPosition] = useState<LinePosition>('milieu')
+  const [reversed, setReversed] = useState(false)
   const [confidence, setConfidence] = useState(0.4)
 
   useEffect(() => {
@@ -48,11 +66,23 @@ export function AnalyseReglagesPage() {
   const videoWidth = frame?.width ?? 1280
   const videoHeight = frame?.height ?? 720
 
+  function handlePosition(next: LinePosition) {
+    setPosition(next)
+    setLine((current) => applyLinePosition(current, next))
+  }
+
   async function handleLaunch() {
     if (!session) return
-    const pixelLine = toPixelLine(line, videoWidth, videoHeight)
-    setLastCountSettings({ file: session.file, line, confidence, videoWidth, videoHeight })
+    const pixelLine = toPixelLine(line, videoWidth, videoHeight, reversed)
+    setLastCountSettings({ file: session.file, line, confidence, videoWidth, videoHeight, reversed })
     const job = await countVideo.mutateAsync({ file: session.file, line: pixelLine, confidence })
+    setJobLineReversed(queryClient, job.job_id, reversed)
+    setJobMeta(job.job_id, {
+      fileName: session.file.name,
+      confidence,
+      createdAt: new Date().toISOString(),
+      modelVersion: 'YOLO26n',
+    })
     navigate(`/analyse/${job.job_id}`)
   }
 
@@ -76,8 +106,42 @@ export function AnalyseReglagesPage() {
             ) : (
               <RoadScene />
             )}
-            <CountingLineEditor line={line} onChange={setLine} />
+            <CountingLineEditor line={line} onChange={setLine} reversed={reversed} />
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] font-semibold">Position</span>
+              <div role="radiogroup" aria-label="Position de la ligne" className="inline-flex gap-1 rounded-full bg-s2 p-1">
+                {LINE_POSITIONS.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={position === item.value}
+                    onClick={() => handlePosition(item.value)}
+                    className={`min-h-10 rounded-full px-4 text-[13px] font-semibold ${
+                      position === item.value ? 'bg-s1 text-ink shadow-sm' : 'bg-transparent text-mut'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReversed((value) => !value)}
+              aria-pressed={reversed}
+              className={`flex min-h-11 items-center gap-2 rounded-control border px-4 text-[13px] font-semibold ${
+                reversed ? 'border-lane bg-lanes text-ink' : 'border-ls bg-s1 text-ink'
+              }`}
+            >
+              <Repeat aria-hidden="true" size={16} />
+              Inverser les sens
+            </button>
+          </div>
+
           <p className="m-0 text-[13px] leading-5 text-mut">
             Glissez les poignées (souris, doigt ou flèches du clavier, Maj = grand pas) pour ajuster la ligne.
             Placez-la là où les véhicules sont bien séparés, perpendiculaire à la chaussée.

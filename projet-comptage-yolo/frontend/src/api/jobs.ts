@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { MOCK_JOBS } from './mock'
 import { getSimulatedJob } from './mock/jobs-sim'
@@ -45,4 +45,23 @@ export function useJob(jobId: string | undefined, pollWhileActive = false) {
     enabled: !!jobId,
     refetchInterval: (query) => (pollWhileActive ? jobPollInterval(query.state.data?.status) : false),
   })
+}
+
+/**
+ * « Inverser les sens » (F04) ne change rien à l'API : seul l'ordre des points envoyés
+ * change. Le front doit donc garder ce choix lui-même pour afficher le bon libellé
+ * Sens 1/Sens 2 sur l'écran Résultats ; gardé dans le cache TanStack Query, par job_id.
+ */
+function reversedQueryKey(jobId: string) {
+  return ['job-line-reversed', jobId] as const
+}
+
+export function setJobLineReversed(queryClient: QueryClient, jobId: string, reversed: boolean): void {
+  queryClient.setQueryData(reversedQueryKey(jobId), reversed)
+}
+
+export function useJobLineReversed(jobId: string | undefined): boolean {
+  const queryClient = useQueryClient()
+  if (!jobId) return false
+  return queryClient.getQueryData<boolean>(reversedQueryKey(jobId)) ?? false
 }
