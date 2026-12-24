@@ -94,6 +94,7 @@ export function ResultatsPage() {
   }
 
   const assistantQuestion = `Que peux-tu me dire sur les ${result.total} véhicules comptés dans ${meta.fileName} ?`
+  const assistantContextSummary = `${result.total} véhicule${result.total > 1 ? 's' : ''} comptés, dont ${result.by_direction.in} dans le sens 1`
 
   return (
     <>
@@ -255,7 +256,7 @@ export function ResultatsPage() {
           )}
           <Link
             to="/assistant"
-            state={{ prefill: assistantQuestion }}
+            state={{ prefill: assistantQuestion, context: { fileName: meta.fileName, summary: assistantContextSummary } }}
             className="flex items-center gap-3 rounded-control border border-ln p-3.5 text-ink no-underline hover:bg-s2"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-lanes text-lanek">

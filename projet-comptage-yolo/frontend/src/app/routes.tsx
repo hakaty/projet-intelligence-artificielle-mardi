@@ -11,10 +11,9 @@ export interface ComingSoonRoute {
  * dans les tâches suivantes (F02…).
  */
 // /analyse, /cameras, /analyse/reglages, /analyse/:jobId (F03), /resultats/:jobId,
-// /resultats/image/:id (F04) et /historique (F05) ont leur écran dédié : plus des
-// pages « À venir ».
+// /resultats/image/:id (F04), /historique (F05) et /assistant (F06) ont leur écran
+// dédié : plus des pages « À venir ».
 export const comingSoonRoutes: ComingSoonRoute[] = [
-  { path: '/assistant', breadcrumb: 'Assistant', title: 'Assistant' },
   // /interdit a un écran dédié (InterditPage) depuis F02 : plus une page « À venir ».
   { path: '/admin/comptes', breadcrumb: 'Administration', title: 'Comptes' },
   { path: '/admin/corpus', breadcrumb: 'Administration', title: 'Corpus RAG' },
