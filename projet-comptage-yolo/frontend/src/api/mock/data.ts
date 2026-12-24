@@ -5,7 +5,10 @@ import type {
   JobOutWithExtras,
   Passage,
   RagAskOutWithExtras,
+  RagDocumentOut,
+  ServiceStatusOut,
   UserOut,
+  UserOutWithExtras,
 } from '@/api/types'
 
 /**
@@ -28,6 +31,121 @@ export const MOCK_ACCOUNTS: MockAccount[] = [
 export const MOCK_HEALTH: HealthOut = { status: 'ok', version: '0.1.0-mock' }
 
 export const MOCK_USERS: UserOut[] = MOCK_ACCOUNTS.map((account) => account.user)
+
+/**
+ * Jeu « Comptes » (F07), repris de `AdminComptes.dc.html` : le compte admin de démo
+ * (id 101, même id que `MOCK_ACCOUNTS`) est inclus pour pouvoir tester les protections
+ * « propre compte » en se connectant avec `admin@demo.local`. Deux administrateurs
+ * (101 et 203) : aucun n'est donc « le dernier admin » dans ce jeu par défaut.
+ */
+export const MOCK_ADMIN_USERS: UserOutWithExtras[] = [
+  {
+    id: 101,
+    email: 'admin@demo.local',
+    role: 'admin',
+    name: 'Admin Démo',
+    active: true,
+    created_at: '2026-01-10T09:00:00Z',
+    last_login_at: '2026-10-27T15:30:00Z',
+    analyses_count: 9,
+  },
+  {
+    id: 201,
+    email: 'hajar@commune-casa.ma',
+    role: 'user',
+    name: 'Hajar El Alaoui',
+    active: true,
+    created_at: '2026-02-03T09:00:00Z',
+    last_login_at: '2026-10-27T14:05:00Z',
+    analyses_count: 42,
+  },
+  {
+    id: 202,
+    email: 'malak@projet-s2.ma',
+    role: 'user',
+    name: 'Malak Azelim',
+    active: true,
+    created_at: '2026-02-03T09:00:00Z',
+    last_login_at: '2026-10-26T18:12:00Z',
+    analyses_count: 17,
+  },
+  {
+    id: 203,
+    email: 'adam@projet-s2.ma',
+    role: 'admin',
+    name: 'Adam Chraibi',
+    active: true,
+    created_at: '2026-02-03T09:00:00Z',
+    last_login_at: '2026-10-25T10:02:00Z',
+    analyses_count: 4,
+  },
+  {
+    id: 204,
+    email: 'stage@commune-rabat.ma',
+    role: 'user',
+    name: 'Stagiaire mairie',
+    active: false,
+    created_at: '2026-09-15T09:00:00Z',
+    last_login_at: '2026-10-02T09:40:00Z',
+    analyses_count: 0,
+  },
+]
+
+/** Jeu « Corpus RAG » (F07), repris de `AdminCorpus.dc.html`. */
+export const MOCK_RAG_DOCUMENTS: RagDocumentOut[] = [
+  {
+    id: 'doc-loi-52-05',
+    title: 'Loi 52-05 portant Code de la route',
+    source: 'narsa.ma · modifiée par la loi 116-14',
+    passages: 612,
+    added_at: '2026-10-18T00:00:00Z',
+    status: 'indexe',
+  },
+  {
+    id: 'doc-decret-2-10-420',
+    title: 'Décret 2-10-420 · règles de circulation',
+    source: 'Ministère du Transport',
+    passages: 284,
+    added_at: '2026-10-18T00:00:00Z',
+    status: 'indexe',
+  },
+  {
+    id: 'doc-guide-securite',
+    title: 'Guide de sécurité routière',
+    source: 'narsa.ma',
+    passages: 146,
+    added_at: '2026-10-21T00:00:00Z',
+    status: 'indexe',
+  },
+  {
+    id: 'doc-decret-categories',
+    title: 'Décret · catégories de véhicules (scanné)',
+    source: 'Ministère du Transport',
+    passages: null,
+    added_at: '2026-10-27T00:00:00Z',
+    status: 'erreur',
+  },
+  {
+    id: 'doc-arrete-pl',
+    title: 'Arrêté poids lourds · Casablanca',
+    source: 'Ajout manuel',
+    passages: null,
+    added_at: new Date().toISOString(),
+    status: 'a_indexer',
+  },
+]
+
+/**
+ * Jeu « Supervision » (F07), repris de `AdminSupervision.dc.html`. L'API FastAPI n'y
+ * figure pas : elle est vérifiée en réel via `GET /health` (voir `src/api/admin.ts`).
+ */
+export const MOCK_SERVICE_STATUSES: ServiceStatusOut[] = [
+  { id: 'sqlite', name: 'Base SQLite', state: 'ok', detail: 'lecture/écriture · 2 ms', checked_at: new Date().toISOString() },
+  { id: 'mlflow', name: 'MLflow', state: 'ok', detail: 'tracking server joignable', checked_at: new Date().toISOString() },
+  { id: 'qdrant', name: 'Qdrant', state: 'ok', detail: 'collection "code_route" · 1 042 vecteurs', checked_at: new Date().toISOString() },
+  { id: 'yolo', name: 'Modèle YOLO', state: 'ok', detail: 'YOLO26n · v3 · chargé', checked_at: new Date().toISOString() },
+  { id: 'rag', name: 'Assistant RAG', state: 'ok', detail: 'Mistral AI · repli Ollama prêt', checked_at: new Date().toISOString() },
+]
 
 function countOut(
   total: number,
