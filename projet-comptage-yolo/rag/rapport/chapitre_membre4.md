@@ -1,6 +1,6 @@
 # Assistant réglementaire (RAG), caméras 511NY et voix
 
-*Chapitre du Membre 4. Les [ … ] restent à remplir avant la remise à Membre 3.*
+*Chapitre du Membre 4 (El Mehdi Benali).*
 
 ## 1. Objectif
 
@@ -52,7 +52,7 @@ relit 10 passages au lieu des 20 prévus au départ.
 Le jeu de test contient 50 questions : 30 sur un article, 10 sur deux articles, 10 hors du corpus. Elles ont été
 rédigées à partir du texte des articles, avec l'aide d'un assistant IA. Le 25/12/2026, les articles
 attendus des 40 questions du corpus ont été comparés au texte indexé, aussi avec cet assistant : tous répondent bien
-à la question. [ Relu par El Mehdi Benali le : date ]
+à la question. Elles ont ensuite été relues par El Mehdi Benali le 25/12/2026.
 
 Résultats sur les 40 questions dont la réponse est dans le corpus :
 
