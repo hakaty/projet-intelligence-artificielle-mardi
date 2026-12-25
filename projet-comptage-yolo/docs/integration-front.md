@@ -432,16 +432,22 @@ class ServiceStatusOut(BaseModel):
     checked_at: str | None = None  # ISO 8601
 ```
 
-`GET /v1/admin/status` renverrait un `ServiceStatusOut[]` pour la base SQLite, MLflow,
-Qdrant, le modèle YOLO et l'assistant RAG (l'API elle-même reste vérifiée via
-`GET /health`, déjà réel). Exemple :
+`GET /v1/admin/status` renverrait un `ServiceStatusOut[]` pour le modèle, le service LLM
+(assistant RAG), l'API 511NY et la purge 24 h (l'API elle-même reste vérifiée via
+`GET /health`, déjà réel — voir `AdminSupervision.png` pour ces 5 cartes). Exemple :
 
 ```json
 [
-  { "id": "sqlite", "name": "Base SQLite", "state": "ok", "detail": "lecture/écriture · 2 ms", "checked_at": "2026-10-27T15:31:00Z" },
-  { "id": "qdrant", "name": "Qdrant", "state": "ko", "detail": "connexion refusée", "checked_at": "2026-10-27T15:31:00Z" }
+  { "id": "model", "name": "Modèle", "state": "ok", "detail": "YOLO26n · v3 · OpenVINO · chargé", "checked_at": "2026-10-27T15:31:00Z" },
+  { "id": "llm", "name": "Service LLM", "state": "ok", "detail": "Mistral AI · repli Ollama prêt", "checked_at": "2026-10-27T15:31:00Z" },
+  { "id": "511ny", "name": "API 511NY", "state": "degrade", "detail": "Quota 40 % · 4 appels/min sur 10 · cache 1 h", "checked_at": "2026-10-27T15:31:00Z" },
+  { "id": "purge", "name": "Purge 24 h", "state": "ok", "detail": "il y a 18 min · 6 médias supprimés", "checked_at": "2026-10-27T15:31:00Z" }
 ]
 ```
+
+Le détail de l'API 511NY (quota, appels/min, cache) et du service LLM (fournisseur,
+repli) tient dans le champ libre `detail` : pas de champ structuré supplémentaire
+proposé, pour rester simple à produire côté API (une chaîne déjà formatée).
 
 **Important, propre à cet écran** : tant que cette route n'existe pas, le front
 n'affiche **pas** de valeur simulée comme si elle était réelle en usage normal — un état
@@ -467,3 +473,80 @@ Proposition seulement : `backend/`, `rag/` non modifiés. `GET /v1/admin/users` 
 actions (création/modification/suppression de compte, réinitialisation de mot de passe,
 corpus RAG, statuts de service autres que l'API) sont simulées et clairement signalées
 par le bandeau « Données simulées ».
+
+---
+
+# Compléments F08 — registre des modèles, journaux, qualité RAGAS
+
+Rédigé par le Front (Membre 3) pour Hajar (Membre 1, modèle — registre MLflow) et El
+Mehdi (Membre 4, qualité RAGAS). Complète la section « Administration (F07) » ci-dessus
+sans rien y changer.
+
+## 5. Registre des modèles (lecture seule, proposée)
+
+L'écran Supervision affiche un tableau « Modèles · registre MLflow » (nom, statut,
+mAP50, erreur, FPS). Aucune route ne l'expose aujourd'hui ; proposition :
+
+```python
+class ModelRegistryEntryOut(BaseModel):
+    name: str
+    status: Literal["Production", "Archivé"]
+    map50: float | None = None
+    error_rate: str | None = None   # ex. "1,9 %" — déjà formaté
+    fps: float | None = None
+```
+
+`GET /v1/admin/models` → `ModelRegistryEntryOut[]`, en lecture seule (le choix du modèle
+« Production » reste décidé par l'ingénieur ML dans MLflow, jamais depuis cet écran).
+
+En mock, les valeurs reprises sont celles de la comparaison réelle des modèles
+(`ml/rapport/chapitre_membre1.md`, section 3 : YOLO26n retenu en production, mAP@0.5
+0,644, erreur totale moyenne 1,9 %, 10,9 images/s). Tant que la route n'existe pas, le
+front affiche « — » pour ces valeurs en usage réel (jamais les chiffres du rapport
+présentés comme une mesure en direct) — voir `src/pages/admin-supervision.tsx`.
+
+## 6. Journaux d'erreurs (proposée)
+
+```python
+class ErrorLogOut(BaseModel):
+    time: str        # HH:MM:SS, déjà formaté (ou ISO 8601 si préféré côté API)
+    level: Literal["ERROR", "WARN", "INFO"]
+    endpoint: str
+    message: str
+```
+
+`GET /v1/admin/logs?level=err|warn|all` → `ErrorLogOut[]`, triés du plus récent au plus
+ancien. En mock : 5 entrées reprises de la maquette (`AdminSupervision.dc.html`),
+filtrables par niveau (Tout / Erreurs / Avertissements) exactement comme le ferait le
+paramètre `level` proposé ci-dessus.
+
+## 7. Qualité mesurée du RAG (RAGAS) — déjà proposée en partie (F06)
+
+La carte « Qualité mesurée » de l'écran Corpus (Recall@5, MRR, Fidélité, Pertinence,
+seuil d'abstention, taux d'abstentions correctes) n'a pas de route : proposition,
+cohérente avec les statistiques de recherche déjà proposées pour `RagAskOut` (section
+« Assistant (F06) ») :
+
+```python
+class RagQualityOut(BaseModel):
+    recall_at_5: float | None = None
+    mrr: float | None = None
+    fidelity: float | None = None
+    relevance: float | None = None
+    abstention_threshold: float | None = None
+    correct_abstentions: str | None = None  # ex. "9/10", déjà formaté
+    questions_count: int | None = None
+    corpus_version: str | None = None
+```
+
+`GET /v1/rag/quality` → `RagQualityOut`, calculée périodiquement par Mehdi (évaluation
+RAGAS sur un jeu de questions de référence) et exposée en lecture seule. Mêmes
+principes : « — » en usage réel tant que la route n'existe pas, valeurs de la maquette
+seulement en mode mock.
+
+## Statut (F08)
+
+Proposition seulement : `backend/`, `ml/`, `rag/` non modifiés. Aucune des trois routes
+ci-dessus n'existe : le front affiche les valeurs de la maquette en mode mock
+(`VITE_USE_MOCKS=true`, dev et tests) et « — » en usage réel, jamais une valeur simulée
+présentée comme réelle — même principe que `GET /v1/admin/status` (section 4).

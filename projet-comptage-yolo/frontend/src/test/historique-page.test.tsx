@@ -60,6 +60,23 @@ describe('HistoriquePage', () => {
     expect(screen.queryByText('Caméra')).not.toBeInTheDocument()
   })
 
+  it('sélecteur de mois désactivé quand aucun job ne connaît created_at (jeu actuel)', async () => {
+    renderHistorique('/historique')
+
+    expect(await screen.findByText('Toutes les dates')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mois précédent' })).toBeDisabled()
+  })
+
+  it('sélecteur de mois actif sur le jeu complet, navigue entre les mois', async () => {
+    const user = userEvent.setup()
+    renderHistorique('/historique?mock=complet')
+
+    expect(await screen.findByText('Octobre 2026')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mois précédent' }))
+    expect(await screen.findByText('Septembre 2026')).toBeInTheDocument()
+    expect(screen.getByText('Aucun résultat pour ces filtres')).toBeInTheDocument()
+  })
+
   it('aucun résultat pour une recherche impossible : propose d’effacer les filtres', async () => {
     const user = userEvent.setup()
     renderHistorique('/historique?mock=complet')

@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   computeSummary,
   countByType,
+  displayName,
+  filterByMonth,
   filterHistory,
+  formatMonthLabel,
   matchesType,
+  monthKeyOf,
   pageCount,
   paginate,
+  shiftMonthKey,
   sortByDate,
 } from '@/lib/history'
 import type { JobOutWithExtras } from '@/api/types'
@@ -71,6 +76,46 @@ describe('paginate / pageCount', () => {
     expect(pageCount(items.length, 10)).toBe(3)
     expect(paginate(items, 1, 10)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
     expect(paginate(items, 3, 10)).toEqual([20, 21, 22])
+  })
+})
+
+describe('displayName', () => {
+  it('utilise la fin (distinctive) de l’identifiant quand aucun nom de fichier n’est connu', () => {
+    const a = job({ job_id: 'mock-job-rond-point-hassan2' })
+    const b = job({ job_id: 'mock-job-carrefour-maarif' })
+    expect(displayName(a)).not.toBe(displayName(b))
+    expect(displayName(a)).toBe('-hassan2')
+  })
+
+  it('préfère le nom de fichier d’origine quand il est fourni', () => {
+    expect(displayName(job({ job_id: 'abc', original_filename: 'carrefour_maarif.mp4' }))).toBe('carrefour_maarif.mp4')
+  })
+})
+
+describe('mois (monthKeyOf / formatMonthLabel / shiftMonthKey / filterByMonth)', () => {
+  it('extrait la clé AAAA-MM depuis created_at, null si absent', () => {
+    expect(monthKeyOf(job({ job_id: 'a', created_at: '2026-10-27T14:05:00Z' }))).toBe('2026-10')
+    expect(monthKeyOf(job({ job_id: 'b' }))).toBeNull()
+  })
+
+  it('formate un libellé français capitalisé', () => {
+    expect(formatMonthLabel('2026-10')).toBe('Octobre 2026')
+  })
+
+  it('décale la clé de mois en avant et en arrière, y compris au changement d’année', () => {
+    expect(shiftMonthKey('2026-10', 1)).toBe('2026-11')
+    expect(shiftMonthKey('2026-10', -1)).toBe('2026-09')
+    expect(shiftMonthKey('2026-01', -1)).toBe('2025-12')
+  })
+
+  it('filtre les jobs du mois donné, laisse tout passer si monthKey est null', () => {
+    const jobs = [
+      job({ job_id: 'a', created_at: '2026-10-27T00:00:00Z' }),
+      job({ job_id: 'b', created_at: '2026-09-02T00:00:00Z' }),
+      job({ job_id: 'c' }),
+    ]
+    expect(filterByMonth(jobs, '2026-10').map((j) => j.job_id)).toEqual(['a'])
+    expect(filterByMonth(jobs, null)).toHaveLength(3)
   })
 })
 
