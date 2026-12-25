@@ -44,6 +44,10 @@ Au premier lancement, les modèles sont téléchargés depuis Hugging Face (envi
 
 Si Qdrant, le LLM, 511NY ou une dépendance manque, l'API répond **503** avec un message clair.
 
+**Caméras 511NY : hors service pour l'instant.** Constaté le 25/12/2026 : `https://511ny.org/api/getcameras` renvoie une page
+web au lieu de la liste. L'accès se demande par formulaire (https://511ny.org/help/24) et la liste est maintenant en XML :
+`assistant/cameras.py` devra être adapté quand l'accès sera accordé. Pour la démo, utiliser une image ou une vidéo.
+
 ## 3. Essayer avec l'API
 
 ```
