@@ -16,7 +16,9 @@ async function goToCompletHistorique(page: Page) {
   await expect(page).toHaveURL(/\/historique\?mock=complet$/)
   // Marqueur propre au jeu complet (absent du jeu actuel, 6 lignes seulement) : attendre
   // qu'il soit visible garantit que le rendu a bien basculé avant d'interagir.
-  await expect(page.getByText('rond_point_hassan2.jpg')).toBeVisible()
+  // Chaque ligne existe en deux variantes (carte mobile / grille ordinateur, une seule
+  // affichée selon la largeur) à l'intérieur du même lien : on cible le lien.
+  await expect(page.locator('a', { hasText: 'rond_point_hassan2.jpg' })).toBeVisible()
 }
 
 test('filtrer "Vidéos" puis ouvrir une ligne mène à /resultats/:jobId', async ({ page }) => {
@@ -48,7 +50,7 @@ test('aucun résultat pour une recherche impossible : Effacer les filtres', asyn
 
   await page.getByRole('button', { name: 'Effacer les filtres' }).click()
   await expect(page.getByLabel('Rechercher')).toHaveValue('')
-  await expect(page.getByText('carrefour_maarif.mp4')).toBeVisible()
+  await expect(page.locator('a', { hasText: 'carrefour_maarif.mp4' })).toBeVisible()
 })
 
 test('navigation clavier : Tab puis Entrée ouvre la ligne ciblée', async ({ page }) => {

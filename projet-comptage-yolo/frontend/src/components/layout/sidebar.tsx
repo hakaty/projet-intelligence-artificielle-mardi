@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useHealth } from '@/api/health'
 import { useHistory } from '@/api/jobs'
 import { useAuth } from '@/auth/AuthProvider'
+import { Sep } from '@/components/ui/sep'
 import { cn } from '@/lib/utils'
 
 interface NavItem {
@@ -33,6 +34,13 @@ const adminNavItems: NavItem[] = [
   { to: '/admin/supervision', label: 'Supervision', icon: ShieldCheck },
 ]
 
+/** 4 raccourcis de la barre de navigation basse (mobile), voir `Mobile.png`. */
+export const MOBILE_TAB_ITEMS = [
+  { to: '/analyse', label: 'Analyse', icon: Plus, isActive: startsWith('/analyse') },
+  { to: '/historique', label: 'Historique', icon: History },
+  { to: '/assistant', label: 'Assistant', icon: MessageSquare },
+] as const
+
 function initialsOf(email: string): string {
   const name = email.split('@')[0] ?? email
   const parts = name.split(/[._-]/).filter(Boolean)
@@ -44,13 +52,14 @@ function roleLabelFr(role: 'user' | 'admin'): string {
   return role === 'admin' ? 'Administrateur' : 'Utilisateur'
 }
 
-function NavEntry({ item }: { item: NavItem }) {
+function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const { pathname } = useLocation()
   const isActive = item.isActive ? item.isActive(pathname) : pathname === item.to
 
   return (
     <Link
       to={item.to}
+      onClick={onNavigate}
       aria-current={isActive ? 'page' : undefined}
       className={cn(
         'relative flex min-h-11 items-center gap-3 rounded-control px-3 text-[13px] font-semibold text-mut no-underline transition-colors duration-150',
@@ -66,7 +75,9 @@ function NavEntry({ item }: { item: NavItem }) {
   )
 }
 
-export function Sidebar() {
+/** Contenu de navigation partagé entre la barre latérale fixe (ordinateur) et le tiroir
+ * (mobile, voir `MobileNavDrawer`). `onNavigate` ferme le tiroir après un clic. */
+export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const { data: history } = useHistory()
@@ -79,11 +90,7 @@ export function Sidebar() {
   }
 
   return (
-    <aside
-      aria-label="Navigation"
-      role="navigation"
-      className="sticky top-0 flex h-screen w-62 shrink-0 flex-col gap-6 border-r border-ln bg-s1 px-3 py-6"
-    >
+    <>
       <a href="/analyse" className="flex items-center gap-3 px-3 text-ink no-underline">
         <span
           aria-hidden="true"
@@ -101,7 +108,7 @@ export function Sidebar() {
           Analyse
         </span>
         {navItemsBeforeResultats.map((item) => (
-          <NavEntry key={item.label} item={item} />
+          <NavEntry key={item.label} item={item} onNavigate={onNavigate} />
         ))}
 
         {lastCompletedJob ? (
@@ -112,6 +119,7 @@ export function Sidebar() {
               icon: BarChart3,
               isActive: startsWith('/resultats'),
             }}
+            onNavigate={onNavigate}
           />
         ) : (
           <span
@@ -125,7 +133,7 @@ export function Sidebar() {
         )}
 
         {navItemsAfterResultats.map((item) => (
-          <NavEntry key={item.label} item={item} />
+          <NavEntry key={item.label} item={item} onNavigate={onNavigate} />
         ))}
       </nav>
 
@@ -135,7 +143,7 @@ export function Sidebar() {
             Administration
           </span>
           {adminNavItems.map((item) => (
-            <NavEntry key={item.label} item={item} />
+            <NavEntry key={item.label} item={item} onNavigate={onNavigate} />
           ))}
         </nav>
       )}
@@ -144,8 +152,12 @@ export function Sidebar() {
         <div className="flex items-center gap-2 px-3 text-xs text-mut">
           <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
           <span>
-            <span className="font-mono text-ink">YOLO26n · {health?.version ?? 'v…'}</span> en
-            production
+            <span className="font-mono text-ink">
+              YOLO26n
+              <Sep />
+              {health?.version ?? 'v…'}
+            </span>{' '}
+            en production
           </span>
         </div>
         {user && (
@@ -173,6 +185,20 @@ export function Sidebar() {
           </div>
         )}
       </div>
+    </>
+  )
+}
+
+/** Barre latérale fixe (≥ 768 px) ; masquée sur mobile au profit de l'en-tête + tiroir
+ * (`MobileHeader`/`MobileNavDrawer`) et de la barre de navigation basse. */
+export function Sidebar() {
+  return (
+    <aside
+      aria-label="Navigation"
+      role="navigation"
+      className="sticky top-0 hidden h-screen w-62 shrink-0 flex-col gap-6 border-r border-ln bg-s1 px-3 py-6 md:flex"
+    >
+      <SidebarContent />
     </aside>
   )
 }

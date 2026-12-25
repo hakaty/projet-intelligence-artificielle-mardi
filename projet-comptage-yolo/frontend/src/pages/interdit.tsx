@@ -2,6 +2,7 @@ import { Plus, ShieldAlert } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { buttonVariants } from '@/components/ui/button'
+import { withMidDots } from '@/lib/text'
 
 export function InterditPage() {
   const { user } = useAuth()
@@ -33,7 +34,7 @@ export function InterditPage() {
       </span>
 
       <div className="flex max-w-lg flex-col gap-3">
-        <span className="text-[13px] text-mut">Erreur 403 · accès refusé</span>
+        <span className="text-[13px] text-mut">{withMidDots('Erreur 403 · accès refusé')}</span>
         <h1 id="interdit-titre" className="m-0 text-[32px] leading-10 font-semibold tracking-tight">
           Cette page est réservée aux administrateurs
         </h1>
@@ -57,7 +58,7 @@ export function InterditPage() {
       </div>
 
       <span className="font-mono text-xs text-mut">
-        {from ? `GET ${from}` : 'Accès'} · rôle {roleLabel} · {timestamp}
+        {withMidDots(`${from ? `GET ${from}` : 'Accès'} · rôle ${roleLabel} · ${timestamp}`)}
       </span>
     </section>
   )

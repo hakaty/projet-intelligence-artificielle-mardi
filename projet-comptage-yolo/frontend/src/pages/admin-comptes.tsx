@@ -11,8 +11,12 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Sep } from '@/components/ui/sep'
 import { Skeleton } from '@/components/ui/skeleton'
 import { checkProtection } from '@/lib/admin-protections'
+import { pageCount, paginate } from '@/lib/history'
+
+const PAGE_SIZE = 10
 
 type RoleFilter = 'all' | Role
 type StatusFilter = 'all' | 'active' | 'inactive'
@@ -47,6 +51,7 @@ export function AdminComptesPage() {
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [page, setPage] = useState(1)
   const [formState, setFormState] = useState<FormState>(null)
   const [confirmState, setConfirmState] = useState<ConfirmState>(null)
   const [resetResult, setResetResult] = useState<{ email: string; password: string } | null>(null)
@@ -64,6 +69,10 @@ export function AdminComptesPage() {
     })
   }, [users, query, roleFilter, statusFilter])
 
+  const totalPages = pageCount(filtered.length, PAGE_SIZE)
+  const currentPage = Math.min(page, totalPages)
+  const pageItems = useMemo(() => paginate(filtered, currentPage, PAGE_SIZE), [filtered, currentPage])
+
   const activeCount = users.filter((u) => u.active !== false).length
   const inactiveCount = users.filter((u) => u.active === false).length
   const adminCount = users.filter((u) => u.role === 'admin').length
@@ -71,7 +80,7 @@ export function AdminComptesPage() {
 
   function handleCreate(values: UserFormValues) {
     createMutation.mutate(
-      { email: values.email, role: values.role, password: values.password ?? '' },
+      { name: values.name || undefined, email: values.email, role: values.role, password: values.password ?? '' },
       { onSuccess: () => setFormState(null) },
     )
   }
@@ -79,7 +88,7 @@ export function AdminComptesPage() {
   function handleEditSubmit(values: UserFormValues) {
     if (formState?.mode !== 'edit') return
     updateMutation.mutate(
-      { id: formState.user.id, patch: { email: values.email, role: values.role } },
+      { id: formState.user.id, patch: { name: values.name || undefined, email: values.email, role: values.role } },
       { onSuccess: () => setFormState(null) },
     )
   }
@@ -133,6 +142,7 @@ export function AdminComptesPage() {
     setQuery('')
     setRoleFilter('all')
     setStatusFilter('all')
+    setPage(1)
   }
 
   const editingProtection =
@@ -183,7 +193,10 @@ export function AdminComptesPage() {
               aria-label="Rechercher un compte"
               placeholder="Nom, e-mail…"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setPage(1)
+              }}
               className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none"
             />
           </label>
@@ -194,7 +207,10 @@ export function AdminComptesPage() {
                 type="button"
                 role="tab"
                 aria-selected={roleFilter === value}
-                onClick={() => setRoleFilter(value)}
+                onClick={() => {
+                  setRoleFilter(value)
+                  setPage(1)
+                }}
                 className={`min-h-10 rounded-full px-3.5 text-[13px] font-semibold ${
                   roleFilter === value ? 'bg-s1 text-ink shadow-sm' : 'bg-transparent text-mut'
                 }`}
@@ -210,7 +226,10 @@ export function AdminComptesPage() {
                 type="button"
                 role="tab"
                 aria-selected={statusFilter === value}
-                onClick={() => setStatusFilter(value)}
+                onClick={() => {
+                  setStatusFilter(value)
+                  setPage(1)
+                }}
                 className={`min-h-10 rounded-full px-3.5 text-[13px] font-semibold ${
                   statusFilter === value ? 'bg-s1 text-ink shadow-sm' : 'bg-transparent text-mut'
                 }`}
@@ -234,8 +253,7 @@ export function AdminComptesPage() {
         ) : (
           <>
             <div
-              role="row"
-              className="grid grid-cols-[minmax(0,2.2fr)_130px_120px_150px_90px_56px] gap-4 bg-s2 px-5 py-3 text-xs font-semibold text-mut"
+              className="hidden grid-cols-[minmax(0,2.2fr)_130px_120px_150px_90px_56px] gap-4 bg-s2 px-5 py-3 text-xs font-semibold text-mut md:grid"
             >
               <span>Compte</span>
               <span>Rôle</span>
@@ -245,12 +263,40 @@ export function AdminComptesPage() {
               <span />
             </div>
 
-            {filtered.map((user) => {
+            {pageItems.map((user) => {
               const inactive = user.active === false
+              const roleBadge = (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                  style={
+                    user.role === 'admin'
+                      ? { background: 'var(--lanes)', color: 'var(--lanek)' }
+                      : { background: 'var(--s2)', color: 'var(--mut)' }
+                  }
+                >
+                  {user.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
+                </span>
+              )
+              const statusBadge =
+                user.active === undefined ? (
+                  <span className="text-mut">—</span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
+                    style={
+                      inactive
+                        ? { background: 'var(--pends)', color: 'var(--pend)' }
+                        : { background: 'var(--oks)', color: 'var(--ok)' }
+                    }
+                  >
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                    {inactive ? 'Inactif' : 'Actif'}
+                  </span>
+                )
               return (
                 <div
                   key={user.id}
-                  className={`relative grid min-h-16 grid-cols-[minmax(0,2.2fr)_130px_120px_150px_90px_56px] items-center gap-4 border-t border-ln px-5 text-[13px] text-ink hover:bg-s2 has-[[aria-expanded="true"]]:z-20 ${inactive ? 'opacity-60' : ''}`}
+                  className='relative grid grid-cols-1 gap-3 border-t border-ln px-5 py-3.5 text-[13px] text-ink hover:bg-s2 has-[[aria-expanded="true"]]:z-20 md:grid-cols-[minmax(0,2.2fr)_130px_120px_150px_90px_56px] md:items-center md:gap-4 md:py-0'
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lanes text-[13px] font-semibold text-lanek">
@@ -261,48 +307,68 @@ export function AdminComptesPage() {
                       {user.name && <span className="truncate text-xs text-mut">{user.email}</span>}
                     </span>
                   </span>
-                  <span>
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                      style={
-                        user.role === 'admin'
-                          ? { background: 'var(--lanes)', color: 'var(--lanek)' }
-                          : { background: 'var(--s2)', color: 'var(--mut)' }
-                      }
-                    >
-                      {user.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
-                    </span>
+                  <span className="flex items-center justify-between md:block">
+                    <span className="text-xs text-mut md:hidden">Rôle</span>
+                    {roleBadge}
                   </span>
-                  <span>
-                    {user.active === undefined ? (
-                      <span className="text-mut">—</span>
-                    ) : (
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                        style={
-                          inactive
-                            ? { background: 'var(--pends)', color: 'var(--pend)' }
-                            : { background: 'var(--oks)', color: 'var(--ok)' }
-                        }
-                      >
-                        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                        {inactive ? 'Inactif' : 'Actif'}
-                      </span>
-                    )}
+                  <span className="flex items-center justify-between md:block">
+                    <span className="text-xs text-mut md:hidden">Statut</span>
+                    {statusBadge}
                   </span>
-                  <span className="font-mono text-mut">{formatDate(user.last_login_at)}</span>
-                  <span className="text-right font-mono font-semibold">{user.analyses_count ?? '—'}</span>
+                  <span className="flex items-center justify-between text-xs text-mut md:block md:font-mono">
+                    <span className="md:hidden">Dernière connexion</span>
+                    {formatDate(user.last_login_at)}
+                  </span>
+                  <span className="flex items-center justify-between text-xs text-mut md:block md:text-right md:font-mono md:font-semibold md:text-ink">
+                    <span className="md:hidden">Analyses</span>
+                    {user.analyses_count ?? '—'}
+                  </span>
                   <span className="flex justify-end">
                     <RowActionMenu actions={actionsFor(user)} label={`Actions pour ${user.email}`} />
                   </span>
                 </div>
               )
             })}
-            <div className="flex items-center justify-between gap-4 border-t border-ln px-5 py-3 text-xs text-mut">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ln px-5 py-3 text-xs text-mut">
               <span>
-                {filtered.length} compte{filtered.length > 1 ? 's' : ''} sur {users.length} · un compte désactivé garde
-                son historique
+                {pageItems.length} compte{pageItems.length > 1 ? 's' : ''} sur {filtered.length}
+                <Sep /> un compte désactivé garde son historique
               </span>
+              {totalPages > 1 && (
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    aria-label="Page précédente"
+                    disabled={currentPage === 1}
+                    onClick={() => setPage(currentPage - 1)}
+                    className="flex size-9 items-center justify-center rounded-control disabled:opacity-40"
+                  >
+                    ‹
+                  </button>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+                    <button
+                      key={pageNumber}
+                      type="button"
+                      aria-current={pageNumber === currentPage ? 'page' : undefined}
+                      onClick={() => setPage(pageNumber)}
+                      className={`flex size-9 items-center justify-center rounded-control font-mono font-semibold ${
+                        pageNumber === currentPage ? 'bg-lanes text-ink' : 'text-mut'
+                      }`}
+                    >
+                      {pageNumber}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-label="Page suivante"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setPage(currentPage + 1)}
+                    className="flex size-9 items-center justify-center rounded-control disabled:opacity-40"
+                  >
+                    ›
+                  </button>
+                </div>
+              )}
             </div>
           </>
         )}

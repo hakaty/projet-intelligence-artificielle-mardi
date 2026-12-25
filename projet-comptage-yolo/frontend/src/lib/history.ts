@@ -5,8 +5,34 @@ export type SortDirection = 'asc' | 'desc'
 
 export const PAGE_SIZE = 10
 
+/** Fin de l'identifiant (8 derniers caractères) : plus distinctif que le début quand
+ * plusieurs jobs partagent le même préfixe (ex. « mock-job- »). */
 export function displayName(job: JobOutWithExtras): string {
-  return job.original_filename ?? job.job_id.slice(0, 8)
+  return job.original_filename ?? job.job_id.slice(-8)
+}
+
+/** Clé « AAAA-MM » du mois d'un job (ou `null` si `created_at` est absent). */
+export function monthKeyOf(job: JobOutWithExtras): string | null {
+  return job.created_at ? job.created_at.slice(0, 7) : null
+}
+
+/** Libellé affiché pour une clé de mois (« 2026-10» → « octobre 2026 »). */
+export function formatMonthLabel(monthKey: string): string {
+  const [year, month] = monthKey.split('-').map(Number)
+  const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+export function shiftMonthKey(monthKey: string, delta: number): string {
+  const [year, month] = monthKey.split('-').map(Number)
+  const date = new Date(year, month - 1 + delta, 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** `null` (filtre désactivé, aucune date connue) laisse passer tous les jobs. */
+export function filterByMonth(jobs: JobOutWithExtras[], monthKey: string | null): JobOutWithExtras[] {
+  if (!monthKey) return jobs
+  return jobs.filter((job) => monthKeyOf(job) === monthKey)
 }
 
 /** Recherche sur le nom d'origine (s'il est connu) ou l'identifiant du job. */

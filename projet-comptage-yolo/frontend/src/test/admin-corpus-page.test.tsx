@@ -30,8 +30,8 @@ describe('AdminCorpusPage', () => {
 
     expect(screen.getByText('Loi 52-05 portant Code de la route')).toBeInTheDocument()
     expect(screen.getAllByText('Indexé').length).toBeGreaterThan(0)
-    expect(screen.getByText('Erreur')).toBeInTheDocument()
-    expect(screen.getByText('À indexer')).toBeInTheDocument()
+    expect(screen.getAllByText('Erreur').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('À indexer').length).toBeGreaterThan(0)
   })
 
   it('ajoute un document : passe en « En cours »', async () => {
@@ -60,5 +60,16 @@ describe('AdminCorpusPage', () => {
 
     await user.click(screen.getByRole('button', { name: "Relancer l'indexation" }))
     expect(await screen.findByText('Réindexation…')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Réindexation' })).toBeInTheDocument()
+    expect(screen.getByText('Extraction PyMuPDF')).toBeInTheDocument()
+    expect(screen.getByText('Index Qdrant')).toBeInTheDocument()
+  })
+
+  it('affiche la carte « Qualité mesurée » (valeurs mock)', async () => {
+    await loginAndGoToCorpus()
+
+    expect(screen.getByRole('heading', { name: 'Qualité mesurée' })).toBeInTheDocument()
+    expect(screen.getByText('Recall@5')).toBeInTheDocument()
+    expect(screen.getByText('0.86')).toBeInTheDocument()
   })
 })

@@ -119,5 +119,7 @@ vérifier avec un véhicule dont la vitesse est connue. C'est une estimation, sa
 - Utiliser dans l'API le même `confidence` que `seuil` dans `params.yaml` : les mesures du rapport en dépendent.
 - L'image Docker de l'API doit aussi installer `ml/requirements.txt`, sinon l'API répond 503.
 
-Pour la vidéo annotée, la progression et le détail par classe et par sens, utiliser
-`comptage.count_video(...)` : ses paramètres `sortie` et `progression` sont décrits dans `video.py`.
+`count_video` renvoie aussi les champs optionnels de `docs/integration-front.md` (Résultats) :
+`by_class_direction`, `passages`, `duration_s`, `processing_s`, et `speed_kmh` si `speed_zone` est
+donné. Paramètres optionnels : `annotated_path` (où écrire la vidéo annotée ; l'API construit
+`annotated_video_url`) et `on_progress` (avancement du job, de 0 à 1).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeTodayStats } from '@/lib/supervision'
+import { computeJobsPerHour, computeTodayStats } from '@/lib/supervision'
 import type { JobOutWithExtras } from '@/api/types'
 
 function job(overrides: Partial<JobOutWithExtras>): JobOutWithExtras {
@@ -30,5 +30,30 @@ describe('computeTodayStats', () => {
     expect(stats.jobsToday).toBe(2)
     expect(stats.failuresToday).toBe(1)
     expect(stats.avgDurationS).toBe(10)
+  })
+})
+
+describe('computeJobsPerHour', () => {
+  it('renvoie le mock de la maquette si aucun job ne porte created_at', () => {
+    const buckets = computeJobsPerHour([job({})])
+    expect(buckets.length).toBeGreaterThan(0)
+    expect(buckets[0]).toHaveProperty('hour')
+  })
+
+  it('regroupe les jobs réels par heure (locale), terminés et échoués', () => {
+    const hourA = new Date('2026-10-27T09:10:00Z').getHours()
+    const hourB = new Date('2026-10-27T14:00:00Z').getHours()
+    const labelA = `${String(hourA).padStart(2, '0')}h`
+    const labelB = `${String(hourB).padStart(2, '0')}h`
+    const buckets = computeJobsPerHour([
+      job({ created_at: '2026-10-27T09:10:00Z', status: 'done' }),
+      job({ created_at: '2026-10-27T09:40:00Z', status: 'done' }),
+      job({ created_at: '2026-10-27T09:55:00Z', status: 'failed' }),
+      job({ created_at: '2026-10-27T14:00:00Z', status: 'done' }),
+    ])
+    expect(buckets.find((b) => b.hour === labelA)).toEqual({ hour: labelA, ok: 2, ko: 1 })
+    if (labelA !== labelB) {
+      expect(buckets.find((b) => b.hour === labelB)).toEqual({ hour: labelB, ok: 1, ko: 0 })
+    }
   })
 })

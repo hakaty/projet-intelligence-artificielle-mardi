@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { RoadScene } from '@/components/ui/road-scene'
+import { Sep } from '@/components/ui/sep'
 import { classColorVar, classLabel, toVehicleClass } from '@/lib/classes'
 import { baseExportName, downloadText } from '@/lib/download'
 import { resolveJobDisplayMeta } from '@/lib/job-display-meta'
@@ -117,7 +118,7 @@ export function ResultatsPage() {
             <span className="font-mono">{meta.fileName}</span>
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 14%, transparent)', color: 'var(--ok)' }}
+              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', color: 'var(--ok)' }}
             >
               <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
               Terminé{extras.processing_s ? ` en ${formatDuration(extras.processing_s)}` : ''}
@@ -193,10 +194,14 @@ export function ResultatsPage() {
             </div>
             <div className="flex justify-between text-[13px] text-mut">
               <span>
-                {inArrow} Sens 1 · <span className="font-mono text-ink">{result.by_direction.in}</span>
+                {inArrow} Sens 1
+                <Sep />
+                <span className="font-mono text-ink">{result.by_direction.in}</span>
               </span>
               <span>
-                {outArrow} Sens 2 · <span className="font-mono text-ink">{result.by_direction.out}</span>
+                {outArrow} Sens 2
+                <Sep />
+                <span className="font-mono text-ink">{result.by_direction.out}</span>
               </span>
             </div>
           </div>
@@ -219,8 +224,9 @@ export function ResultatsPage() {
               <span className="font-mono text-4xl leading-none font-medium tracking-tight">{valueFor(apiClass)}</span>
               {detail && (
                 <span className="text-xs text-mut">
-                  {inArrow} <span className="font-mono">{detail.in}</span> · {outArrow}{' '}
-                  <span className="font-mono">{detail.out}</span>
+                  {inArrow} <span className="font-mono">{detail.in}</span>
+                  <Sep />
+                  {outArrow} <span className="font-mono">{detail.out}</span>
                 </span>
               )}
             </div>

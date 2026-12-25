@@ -3,8 +3,11 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Calendar,
   Camera,
   Car,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   Image as ImageIcon,
@@ -30,9 +33,13 @@ import { buildHistoryCsv } from '@/lib/history-csv'
 import {
   computeSummary,
   countByType,
+  filterByMonth,
   filterHistory,
+  formatMonthLabel,
+  monthKeyOf,
   pageCount,
   paginate,
+  shiftMonthKey,
   sortByDate,
   type HistoryTypeFilter,
   type SortDirection,
@@ -123,10 +130,19 @@ export function HistoriquePage() {
       .map((job) => ({ ...job, ...parseJobExtras(job) }))
   }, [devMock, forcedEmpty, data])
 
-  const typeCounts = useMemo(() => countByType(jobs), [jobs])
   const summary = useMemo(() => computeSummary(jobs), [jobs])
 
-  const filtered = useMemo(() => filterHistory(jobs, { query, type }), [jobs, query, type])
+  const hasDates = useMemo(() => jobs.some((job) => !!job.created_at), [jobs])
+  const monthsPresent = useMemo(() => {
+    const keys = jobs.map(monthKeyOf).filter((key): key is string => !!key)
+    return Array.from(new Set(keys)).sort()
+  }, [jobs])
+  const latestMonth = monthsPresent.at(-1) ?? null
+  const month = hasDates ? (searchParams.get('mois') ?? latestMonth) : null
+
+  const monthScoped = useMemo(() => filterByMonth(jobs, month), [jobs, month])
+  const typeCounts = useMemo(() => countByType(monthScoped), [monthScoped])
+  const filtered = useMemo(() => filterHistory(monthScoped, { query, type }), [monthScoped, query, type])
   const sorted = useMemo(() => sortByDate(filtered, sortDirection), [filtered, sortDirection])
   const totalPages = pageCount(sorted.length)
   const currentPage = Math.min(page, totalPages)
@@ -137,7 +153,7 @@ export function HistoriquePage() {
   }
 
   function handleClearFilters() {
-    updateParams({ q: null, type: null, page: null })
+    updateParams({ q: null, type: null, mois: null, page: null })
   }
 
   if (forcedLoading || (isLoading && !devMock && !forcedEmpty)) {
@@ -156,16 +172,19 @@ export function HistoriquePage() {
             <Skeleton className="h-10 w-72" />
           </div>
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="grid grid-cols-[120px_1fr_100px_100px_150px_80px] items-center gap-4 border-t border-ln px-5 py-3">
-              <Skeleton className="h-3 w-20" />
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-8 rounded-control" />
-                <Skeleton className="h-3 w-44" />
+            <div
+              key={index}
+              className="flex items-center gap-3 border-t border-ln px-5 py-3 md:grid md:grid-cols-[120px_1fr_100px_100px_150px_80px]"
+            >
+              <Skeleton className="hidden h-3 w-20 md:block" />
+              <div className="flex flex-1 items-center gap-3 md:flex-none">
+                <Skeleton className="size-8 shrink-0 rounded-control" />
+                <Skeleton className="h-3 w-full max-w-44" />
               </div>
-              <Skeleton className="h-3 w-14" />
-              <Skeleton className="ml-auto h-3 w-10" />
-              <Skeleton className="h-6 w-20 rounded-full" />
-              <Skeleton className="h-3 w-12" />
+              <Skeleton className="hidden h-3 w-14 md:block" />
+              <Skeleton className="hidden h-3 w-10 md:ml-auto md:block" />
+              <Skeleton className="h-6 w-20 shrink-0 rounded-full" />
+              <Skeleton className="hidden h-3 w-12 md:block" />
             </div>
           ))}
         </section>
@@ -286,6 +305,33 @@ export function HistoriquePage() {
               </button>
             ))}
           </div>
+          <div
+            className="ml-auto flex items-center gap-1 text-[13px] font-semibold"
+            title={!hasDates ? "Disponible quand les dates sont fournies par l'API" : undefined}
+          >
+            <Calendar aria-hidden="true" size={16} className={hasDates ? undefined : 'text-mut'} />
+            <button
+              type="button"
+              aria-label="Mois précédent"
+              disabled={!hasDates}
+              onClick={() => updateParams({ mois: shiftMonthKey(month as string, -1), page: null })}
+              className="flex size-8 items-center justify-center rounded-control disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft aria-hidden="true" size={16} />
+            </button>
+            <span className={hasDates ? undefined : 'text-mut'}>
+              {hasDates && month ? formatMonthLabel(month) : 'Toutes les dates'}
+            </span>
+            <button
+              type="button"
+              aria-label="Mois suivant"
+              disabled={!hasDates}
+              onClick={() => updateParams({ mois: shiftMonthKey(month as string, 1), page: null })}
+              className="flex size-8 items-center justify-center rounded-control disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight aria-hidden="true" size={16} />
+            </button>
+          </div>
         </div>
 
         {pageItems.length === 0 ? (
@@ -301,8 +347,7 @@ export function HistoriquePage() {
         ) : (
           <>
             <div
-              role="row"
-              className="grid grid-cols-[120px_1fr_100px_100px_150px_90px] gap-4 bg-s2 px-5 py-3 text-xs font-semibold text-mut"
+              className="hidden grid-cols-[120px_1fr_100px_100px_150px_90px] gap-4 bg-s2 px-5 py-3 text-xs font-semibold text-mut md:grid"
             >
               <button
                 type="button"
@@ -326,23 +371,44 @@ export function HistoriquePage() {
                 <Link
                   key={job.job_id}
                   to={failed ? '/analyse' : resultHref(job)}
-                  className="grid min-h-14 grid-cols-[120px_1fr_100px_100px_150px_90px] items-center gap-4 border-t border-ln px-5 text-[13px] text-ink no-underline hover:bg-s2"
+                  className="flex flex-col gap-2 border-t border-ln px-5 py-3.5 text-[13px] text-ink no-underline hover:bg-s2 md:grid md:min-h-14 md:grid-cols-[120px_1fr_100px_100px_150px_90px] md:items-center md:gap-4 md:py-0"
                 >
-                  <span className="font-mono text-mut">{formatDate(job.created_at)}</span>
-                  <span className="flex min-w-0 items-center gap-3">
+                  {/* Carte empilée (< md) */}
+                  <span className="flex items-center justify-between gap-3 md:hidden">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-s2 text-mut">
+                        <Icon aria-hidden="true" size={16} />
+                      </span>
+                      <span className="truncate font-semibold">{displayName(job)}</span>
+                    </span>
+                    <StatusBadge job={job} />
+                  </span>
+                  <span className="flex items-center justify-between gap-2 text-xs text-mut md:hidden">
+                    <span className="font-mono">{formatDate(job.created_at)}</span>
+                    <span>{job.kind ? KIND_LABEL[job.kind] : '—'}</span>
+                    <span className="font-mono text-[15px] font-semibold text-ink">{job.result ? job.result.total : '—'}</span>
+                  </span>
+                  <span className="flex items-center justify-end gap-1.5 border-t border-ln pt-2 font-semibold md:hidden">
+                    {failed ? 'Réessayer' : 'Ouvrir'}
+                    <ArrowRight aria-hidden="true" size={14} />
+                  </span>
+
+                  {/* Ligne de tableau (≥ md) */}
+                  <span className="hidden font-mono text-mut md:block">{formatDate(job.created_at)}</span>
+                  <span className="hidden min-w-0 items-center gap-3 md:flex">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-control bg-s2 text-mut">
                       <Icon aria-hidden="true" size={16} />
                     </span>
                     <span className="truncate font-semibold">{displayName(job)}</span>
                   </span>
-                  <span className="text-mut">{job.kind ? KIND_LABEL[job.kind] : '—'}</span>
-                  <span className="text-right font-mono text-[15px] font-semibold">
+                  <span className="hidden text-mut md:block">{job.kind ? KIND_LABEL[job.kind] : '—'}</span>
+                  <span className="hidden text-right font-mono text-[15px] font-semibold md:block">
                     {job.result ? job.result.total : '—'}
                   </span>
-                  <span>
+                  <span className="hidden md:block">
                     <StatusBadge job={job} />
                   </span>
-                  <span className="flex items-center justify-end gap-1.5 font-semibold">
+                  <span className="hidden items-center justify-end gap-1.5 font-semibold md:flex">
                     {failed ? 'Réessayer' : 'Ouvrir'}
                     <ArrowRight aria-hidden="true" size={14} />
                   </span>
