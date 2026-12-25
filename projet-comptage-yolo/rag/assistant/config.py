@@ -22,5 +22,6 @@ SEUIL_ABSTENTION = float(os.environ.get("RAG_SEUIL", "0.10"))
 # LLM : toute API compatible OpenAI (Mistral par défaut), puis Ollama en local si elle échoue.
 LLM_URL = os.environ.get("LLM_BASE_URL", "https://api.mistral.ai/v1")
 LLM_MODELE = os.environ.get("LLM_MODEL", "mistral-small-latest")
+LLM_ESSAIS = 3  # une API gratuite limite les requêtes par seconde (429) : on attend puis on réessaie
 OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 OLLAMA_MODELE = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
