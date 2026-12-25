@@ -67,17 +67,38 @@ Recherche mesurée sur les 40 questions dont la réponse est dans le corpus (570
 |---|---|---|
 | A : morceaux de taille fixe, vecteurs seuls | 0,75 | 0,88 |
 | B1 : un passage par article | 0,87 | 0,93 |
-| B2 : + BM25 (hybride) | 0,84 | 0,90 |
+| B2 : + BM25 (hybride) | 0,83 | 0,90 |
 | B3 : + reranker (retenue) | **0,93** | **0,95** |
+
+Réponses mesurées le 25/12/2026 sur les 50 questions, avec l'API Groq :
+
+| Mesure | Résultat | Cible |
+|---|---|---|
+| Fidélité (RAGAS) | **0,96** | ≥ 0,85 |
+| Pertinence (RAGAS) | 0,799 | ≥ 0,80 |
+| Citations exactes | 37 sur 38 (97 %) | ≥ 90 % |
+| Abstentions correctes (hors corpus) | 10 sur 10 | ≥ 90 % |
+| Questions du corpus avec réponse | 38 sur 40 | |
+| Temps moyen de réponse | 4,0 s (maximum 8 s) | ≤ 5 s |
+
+- LLM : `qwen/qwen3.8-27b` répond, `openai/gpt-oss-120b` note la fidélité, `openai/gpt-oss-20b` la pertinence. Mistral
+  était prévu, mais son API refusait la clé (erreur 402, abonnement demandé).
+- RAGAS note les 38 réponses données. La pertinence utilise 2 questions générées par réponse (3 par défaut).
+- Le temps moyen porte sur ces 38 réponses, sans la pause entre deux questions.
+- L'offre gratuite de Groq limite à 100 requêtes par jour et par modèle. Pour refaire la mesure, avec `LLM_API_KEY`,
+  `LLM_BASE_URL=https://api.groq.com/openai/v1` et `LLM_MODEL=qwen/qwen3.8-27b` dans l'environnement :
+  `python -m eval.evaluer --reponses --ragas --pause 12 --juge-fidelite openai/gpt-oss-120b --juge-pertinence openai/gpt-oss-20b`.
+  Si la limite est atteinte, relancer plus tard en ajoutant `--reprendre`.
+
+Remarques :
 
 - BM25 seul n'améliore pas la recherche sur ces questions ; le gain vient du découpage et du reranker.
 - Seuil d'abstention : 0,35 refuse 6 bonnes questions sur 40. Avec 0,10, 2 sont refusées et 9 questions hors corpus
   sur 10 sont arrêtées avant le LLM. Ce seuil a été choisi sur ces mêmes 50 questions : à confirmer sur d'autres.
-- Temps sur un PC portable (i5-1145G7) : 4 à 6 s pour la recherche et le reranker, 30 à 50 s au total avec
-  Ollama. L'objectif de 5 s demande donc un LLM par API, et peut-être `RAG_CANDIDATS=5`.
+- Temps sur un PC portable (i5-1145G7) : 30 à 50 s par réponse avec Ollama, contre 4,0 s en moyenne avec Groq.
+  L'objectif de 5 s demande donc un LLM par API.
 - **`qwen2.5:3b` se trompe parfois de chiffre** : 90 km/h au lieu de 70 pour un camion de 25 tonnes, avec le bon article
   cité. Pour la démo, utiliser un LLM par API.
-- À faire avec une clé LLM : `--reponses --ragas` sur les 50 questions (essayé seulement sur 5, avec Ollama).
 
 ## 5. À demander à Malak (backend/)
 

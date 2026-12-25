@@ -109,3 +109,19 @@ def test_extrait_montre_la_partie_utile():
 
 def test_mots_exacts_pour_bm25():
     assert index.mots("Les véhicules de l’article 85") == index.mots("véhicule art 85")
+
+
+def test_trop_de_requetes_reessaie_avant_ollama(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "secret-de-test")
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    codes = iter([429, 200])
+    urls = []
+
+    def post(url, **k):
+        urls.append(url)
+        return httpx.Response(next(codes), request=httpx.Request("POST", url),
+                              json={"choices": [{"message": {"content": "ok"}}]})
+
+    monkeypatch.setattr(httpx, "post", post)
+    assert llm.discuter([]) == "ok"
+    assert len(urls) == 2 and all("mistral" in u for u in urls)
