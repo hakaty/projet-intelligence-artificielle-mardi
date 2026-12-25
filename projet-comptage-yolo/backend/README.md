@@ -12,8 +12,8 @@ python -m pytest tests
 python -m uvicorn app.api.main:app --reload           # http://localhost:8000/docs
 ```
 
-Comptes de démonstration créés au démarrage : `user@exemple.ma` et `admin@exemple.ma`
-(mot de passe `motdepasse123`, uniquement en local).
+Comptes de démonstration créés au démarrage (`user@exemple.ma` et `admin@exemple.ma`)
+uniquement si `DEMO_PASSWORD` est défini dans `.env`.
 
 ## Brancher le travail des autres membres
 

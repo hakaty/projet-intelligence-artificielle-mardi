@@ -20,6 +20,7 @@ from app.api.schemas import Role, UserOut
 from app.db import User, get_db
 
 SECRET_KEY = os.environ.get("JWT_SECRET", "dev-secret-a-changer-en-production")
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_MINUTES = 30
 
@@ -37,7 +38,9 @@ def verify_password(password: str, hashed: str) -> bool:
 
 
 def seed_users(db: Session) -> None:
-    """Insère les deux comptes de démonstration s'ils n'existent pas encore."""
+    """Insère les comptes de démonstration seulement si DEMO_PASSWORD est défini."""
+    if not DEMO_PASSWORD:
+        return
     for email, role in [
         ("user@exemple.ma", Role.user),
         ("admin@exemple.ma", Role.admin),
@@ -46,7 +49,7 @@ def seed_users(db: Session) -> None:
             db.add(
                 User(
                     email=email,
-                    hashed_password=hash_password("motdepasse123"),
+                    hashed_password=hash_password(DEMO_PASSWORD),
                     role=role.value,
                 )
             )

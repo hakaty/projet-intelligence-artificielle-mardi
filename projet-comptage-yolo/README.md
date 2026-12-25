@@ -35,6 +35,8 @@ Les formats échangés sont définis une seule fois, dans `backend/app/api/schem
 ```bash
 cd projet-comptage-yolo
 cp .env.example .env
+# une seule fois : télécharger le modèle dans ml/
+cd ml && python -c "from ultralytics import YOLO; YOLO('yolo26n.pt')" && cd ..
 docker compose up --build        # API sur http://localhost:8000/docs
 ```
 

@@ -1,4 +1,8 @@
 """Tests de fumée de l'API : santé, connexion, protection des routes, contrats 503."""
+import os
+import sys
+import types
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +15,9 @@ def client():
         yield c
 
 
-def token(client, email="user@exemple.ma", password="motdepasse123"):
+def token(client, email="user@exemple.ma", password=None):
+    if password is None:
+        password = os.environ["DEMO_PASSWORD"]
     r = client.post("/auth/token", data={"username": email, "password": password})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
@@ -44,3 +50,30 @@ def test_admin_autorise(client):
 def test_rag_repond_503_tant_que_membre_4_n_a_pas_livre(client):
     r = client.post("/v1/rag/ask", json={"question": "Vitesse en ville ?"}, headers=token(client))
     assert r.status_code == 503
+
+
+def test_run_job_accepte_le_dict_du_membre_1(client, monkeypatch, tmp_path):
+    """Le modèle de Hajar renvoie un dict : le job doit finir en « done »."""
+    monkeypatch.setitem(
+        sys.modules,
+        "comptage.inference",
+        types.SimpleNamespace(
+            count_video=lambda path, line, confidence: {
+                "total": 3,
+                "by_class": {"car": 2, "motorcycle": 0, "bus": 1, "truck": 0},
+                "by_direction": {"in": 2, "out": 1},
+            }
+        ),
+    )
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"0")
+    r = client.post(
+        "/v1/count/video",
+        headers=token(client),
+        files={"file": ("v.mp4", video.read_bytes(), "video/mp4")},
+        data={"line": "[0, 100, 640, 100]", "confidence": "0.5"},
+    )
+    assert r.status_code == 202, r.text
+    job = client.get(f"/v1/jobs/{r.json()['job_id']}", headers=token(client)).json()
+    assert job["status"] == "done", job
+    assert job["result"]["total"] == 3
