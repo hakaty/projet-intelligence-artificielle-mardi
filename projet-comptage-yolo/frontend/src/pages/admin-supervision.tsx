@@ -21,8 +21,10 @@ import { SummaryTile } from '@/components/historique/summary-tile'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Sep } from '@/components/ui/sep'
 import { Skeleton } from '@/components/ui/skeleton'
 import { computeJobsPerHour, computeTodayStats } from '@/lib/supervision'
+import { withMidDots } from '@/lib/text'
 
 interface ServiceCard {
   id: string
@@ -185,7 +187,7 @@ export function AdminSupervisionPage() {
                 {card.state === 'inconnu' ? 'Inconnu' : style.label}
               </span>
               <span className="text-xs leading-[18px] text-mut">
-                {card.detail ?? 'Aucune route disponible pour ce service.'}
+                {card.detail ? withMidDots(card.detail) : 'Aucune route disponible pour ce service.'}
               </span>
             </div>
           )
@@ -245,7 +247,8 @@ export function AdminSupervisionPage() {
               "Mock : aucun job de l'historique réel ne porte de date pour l'instant."
             ) : (
               <>
-                Total : <span className="font-mono text-ink">{totalOk}</span> terminés ·{' '}
+                Total : <span className="font-mono text-ink">{totalOk}</span> terminés
+                <Sep />
                 <span className="font-mono text-ink">{totalKo}</span> échecs{failureRate ? ` (${failureRate} %)` : ''}
               </>
             )}
@@ -257,7 +260,7 @@ export function AdminSupervisionPage() {
           className="flex min-w-0 flex-col overflow-hidden rounded-card border border-ln bg-s1 shadow-sm"
         >
           <div className="flex items-center justify-between px-6 pt-6 pb-4">
-            <h2 className="m-0 text-xl font-semibold text-ink">Modèles · registre MLflow</h2>
+            <h2 className="m-0 text-xl font-semibold text-ink">{withMidDots('Modèles · registre MLflow')}</h2>
             <span className="text-xs text-mut">lecture seule</span>
           </div>
           <div className="w-full max-w-full overflow-x-auto">
@@ -350,7 +353,7 @@ export function AdminSupervisionPage() {
               </span>
             </span>
             <span className="truncate font-mono text-xs text-mut md:text-[13px]">{log.endpoint}</span>
-            <span>{log.message}</span>
+            <span>{withMidDots(log.message)}</span>
           </div>
         ))}
         {logs.length === 0 && <p className="m-0 px-5 py-6 text-center text-[13px] text-mut">Aucune entrée pour ce niveau.</p>}

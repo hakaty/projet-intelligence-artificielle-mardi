@@ -1,5 +1,9 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+
+const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures')
 
 async function login(page: Page) {
   await page.goto('/connexion')
@@ -88,4 +92,15 @@ test('accessibilité (axe) : Résultats vidéo', async ({ page }) => {
   await expectNoSeriousViolations(page, '/resultats (jour)')
   await setTheme(page, 'nuit')
   await expectNoSeriousViolations(page, '/resultats (nuit)')
+})
+
+test('accessibilité (axe) : Résultat image', async ({ page }) => {
+  await login(page)
+  await page.getByLabel('Déposer un fichier').setInputFiles(path.join(fixturesDir, 'trafic-test.png'))
+  await page.getByRole('button', { name: /Continuer : analyser l.image/ }).click()
+  await expect(page).toHaveURL(/\/resultats\/image\//)
+  await page.waitForLoadState('networkidle')
+  await expectNoSeriousViolations(page, '/resultats/image (jour)')
+  await setTheme(page, 'nuit')
+  await expectNoSeriousViolations(page, '/resultats/image (nuit)')
 })

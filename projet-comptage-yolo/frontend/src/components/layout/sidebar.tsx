@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useHealth } from '@/api/health'
 import { useHistory } from '@/api/jobs'
 import { useAuth } from '@/auth/AuthProvider'
+import { Sep } from '@/components/ui/sep'
 import { cn } from '@/lib/utils'
 
 interface NavItem {
@@ -151,8 +152,12 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex items-center gap-2 px-3 text-xs text-mut">
           <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
           <span>
-            <span className="font-mono text-ink">YOLO26n · {health?.version ?? 'v…'}</span> en
-            production
+            <span className="font-mono text-ink">
+              YOLO26n
+              <Sep />
+              {health?.version ?? 'v…'}
+            </span>{' '}
+            en production
           </span>
         </div>
         {user && (

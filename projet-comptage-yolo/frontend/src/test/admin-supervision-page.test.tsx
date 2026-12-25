@@ -71,7 +71,7 @@ describe('AdminSupervisionPage', () => {
   it('affiche le registre MLflow avec les valeurs du rapport (mock)', async () => {
     await loginAndGoToSupervision()
 
-    expect(screen.getByRole('heading', { name: 'Modèles · registre MLflow' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Modèles.*registre MLflow/ })).toBeInTheDocument()
     expect(screen.getByText('YOLO26n')).toBeInTheDocument()
     expect(screen.getByText('0.644')).toBeInTheDocument()
     expect(screen.getByText('Production')).toBeInTheDocument()

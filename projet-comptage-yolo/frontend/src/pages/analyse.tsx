@@ -9,7 +9,9 @@ import { AnalyseSteps } from '@/components/analyse/analyse-steps'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { RoadScene } from '@/components/ui/road-scene'
+import { Sep } from '@/components/ui/sep'
 import { setAnalyseVideo } from '@/lib/analyse-session'
+import { withMidDots } from '@/lib/text'
 import {
   detectMediaKind,
   formatFileSize,
@@ -138,7 +140,7 @@ export function AnalysePage() {
         <div
           role="alert"
           className="flex items-center gap-3 rounded-control px-4 py-3 text-[13px] text-ko"
-          style={{ backgroundColor: 'color-mix(in srgb, var(--ko) 14%, transparent)' }}
+          style={{ backgroundColor: 'color-mix(in srgb, var(--ko) 10%, transparent)' }}
         >
           <AlertTriangle aria-hidden="true" size={18} className="shrink-0" />
           {redirectMessage}
@@ -198,7 +200,7 @@ export function AnalysePage() {
             <div className="flex flex-wrap justify-center gap-2">
               {['MP4 ≤ 2 min', 'JPG · PNG', '50 Mo max'].map((badge) => (
                 <span key={badge} className="rounded-full bg-s2 px-3 py-1 font-mono text-xs text-mut">
-                  {badge}
+                  {withMidDots(badge)}
                 </span>
               ))}
             </div>
@@ -215,14 +217,15 @@ export function AnalysePage() {
 
           {file && !error && (
             <p className="text-[13px] text-mut">
-              Sélectionné : <span className="font-mono text-ink">{file.name}</span> ·{' '}
+              Sélectionné : <span className="font-mono text-ink">{file.name}</span>
+              <Sep />
               {formatFileSize(file.size)}
             </p>
           )}
 
           <div className="flex flex-col gap-3">
             <span className="text-[11px] font-semibold tracking-[0.08em] text-mut uppercase">
-              Récents · cliquez pour réutiliser
+              {withMidDots('Récents · cliquez pour réutiliser')}
             </span>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {RECENT_FILES.map((recent) => (
@@ -237,7 +240,7 @@ export function AnalysePage() {
                   </span>
                   <span className="flex flex-col gap-0.5 p-3">
                     <span className="truncate font-mono text-[13px] font-semibold">{recent.name}</span>
-                    <span className="text-xs text-mut">{recent.meta}</span>
+                    <span className="text-xs text-mut">{withMidDots(recent.meta)}</span>
                   </span>
                 </button>
               ))}
@@ -270,11 +273,11 @@ export function AnalysePage() {
         </aside>
       </div>
 
-      <div className="sticky bottom-4 mt-auto flex items-center justify-between gap-4 rounded-card border border-ln bg-s1 py-3 pr-3 pl-6 shadow-md">
+      <div className="sticky bottom-4 mt-auto flex flex-col gap-3 rounded-card border border-ln bg-s1 px-5 py-4 shadow-md md:flex-row md:items-center md:justify-between md:gap-4 md:py-3 md:pr-3 md:pl-6">
         <span className="text-[13px] text-mut">
           {canContinue ? 'Prêt à continuer.' : 'Choisissez une vidéo, une image ou une caméra pour continuer.'}
         </span>
-        <Button onClick={() => void handleContinue()} disabled={!canContinue}>
+        <Button onClick={() => void handleContinue()} disabled={!canContinue} className="w-full justify-center md:w-auto">
           {kind === 'image' ? 'Continuer : analyser l’image' : 'Continuer : placer la ligne'}
           <ArrowRight aria-hidden="true" size={18} />
         </Button>

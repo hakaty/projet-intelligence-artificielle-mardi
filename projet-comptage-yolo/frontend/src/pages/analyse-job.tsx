@@ -91,7 +91,7 @@ export function AnalyseJobPage() {
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
               style={{
-                backgroundColor: isFailed ? 'color-mix(in srgb, var(--ko) 14%, transparent)' : 'color-mix(in srgb, var(--run) 14%, transparent)',
+                backgroundColor: isFailed ? 'color-mix(in srgb, var(--ko) 10%, transparent)' : 'color-mix(in srgb, var(--run) 10%, transparent)',
                 color: isFailed ? 'var(--ko)' : 'var(--run)',
               }}
             >

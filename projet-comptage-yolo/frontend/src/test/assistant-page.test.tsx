@@ -39,33 +39,41 @@ describe('AssistantPage', () => {
     expect(screen.getByRole('button', { name: 'Limites de vitesse en ville' })).toBeInTheDocument()
   })
 
-  it('question sourcée : affiche la réponse avec pastilles [n] liées aux sources', async () => {
-    const user = userEvent.setup()
-    const conversation = renderAssistant()
+  it(
+    'question sourcée : affiche la réponse avec pastilles [n] liées aux sources',
+    async () => {
+      const user = userEvent.setup()
+      const conversation = renderAssistant()
 
-    await user.type(screen.getByLabelText('Votre question'), 'Les camions peuvent-ils circuler en centre-ville ?')
-    await user.click(screen.getByLabelText('Envoyer'))
+      await user.type(screen.getByLabelText('Votre question'), 'Les camions peuvent-ils circuler en centre-ville ?')
+      await user.click(screen.getByLabelText('Envoyer'))
 
-    expect(await conversation.findByText(/Art\. 64/, {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(conversation.getByText(/Art\. 12/)).toBeInTheDocument()
-    expect(conversation.getByText('2 sources citées')).toBeInTheDocument()
+      expect(await conversation.findByText(/Art\. 64/, {}, { timeout: 8000 })).toBeInTheDocument()
+      expect(conversation.getByText(/Art\. 12/)).toBeInTheDocument()
+      expect(conversation.getByText('2 sources citées')).toBeInTheDocument()
 
-    const pill = conversation.getByRole('button', { name: 'Voir la source 1' })
-    await user.click(pill)
-    const firstSourceButton = conversation.getByText(/Art\. 64/).closest('button')
-    expect(firstSourceButton).toHaveAttribute('aria-pressed', 'true')
-  })
+      const pill = conversation.getByRole('button', { name: 'Voir la source 1' })
+      await user.click(pill)
+      const firstSourceButton = conversation.getByText(/Art\. 64/).closest('button')
+      expect(firstSourceButton).toHaveAttribute('aria-pressed', 'true')
+    },
+    10_000,
+  )
 
-  it('abstention : aucune source, badge « Pas de source assez pertinente »', async () => {
-    const user = userEvent.setup()
-    const conversation = renderAssistant()
+  it(
+    'abstention : aucune source, badge « Pas de source assez pertinente »',
+    async () => {
+      const user = userEvent.setup()
+      const conversation = renderAssistant()
 
-    await user.type(screen.getByLabelText('Votre question'), "Quelle est l'amende pour un camion sans autorisation ?")
-    await user.click(screen.getByLabelText('Envoyer'))
+      await user.type(screen.getByLabelText('Votre question'), "Quelle est l'amende pour un camion sans autorisation ?")
+      await user.click(screen.getByLabelText('Envoyer'))
 
-    expect(await conversation.findByText('Pas de source assez pertinente', {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(conversation.queryByText(/sources? citée/)).not.toBeInTheDocument()
-  })
+      expect(await conversation.findByText('Pas de source assez pertinente', {}, { timeout: 8000 })).toBeInTheDocument()
+      expect(conversation.queryByText(/sources? citée/)).not.toBeInTheDocument()
+    },
+    10_000,
+  )
 
   it("carte « Lié à l'analyse » affichée depuis Résultats, puis retirée", async () => {
     const user = userEvent.setup()

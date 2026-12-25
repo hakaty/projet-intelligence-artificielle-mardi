@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { withMidDots } from '@/lib/text'
 
 export function EmptyState({
   icon: Icon,
@@ -19,7 +20,7 @@ export function EmptyState({
           <Icon aria-hidden="true" size={22} />
         </span>
       )}
-      <p className="text-[15px] font-semibold text-ink">{title}</p>
+      <p className="text-[15px] font-semibold text-ink">{withMidDots(title)}</p>
       {description && <p className="max-w-sm text-[13px] text-mut">{description}</p>}
       {action}
     </div>
