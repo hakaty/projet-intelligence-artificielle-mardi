@@ -9,7 +9,9 @@ services:
       - path: .env
         required: false
     ports: ["8000:8000"]
-    volumes: ["media:/srv/backend/data"]   # vidéos purgées après 24 h
+    volumes:
+      - media:/srv/backend/data
+      - ./ml/yolo26n.pt:/srv/ml/yolo26n.pt:ro
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest

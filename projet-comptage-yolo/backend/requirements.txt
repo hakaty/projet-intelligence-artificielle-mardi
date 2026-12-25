@@ -8,3 +8,7 @@ python-multipart==0.0.34
 SQLAlchemy==2.0.45
 pytest==9.1.1
 ruff
+ultralytics==8.4.254
+supervision==0.34.2
+lap==0.5.14
+imageio-ffmpeg==0.8.2
