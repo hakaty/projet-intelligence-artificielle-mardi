@@ -16,5 +16,14 @@ export default defineConfig({
     globals: true,
     css: true,
     exclude: ['**/node_modules/**', '**/e2e/**'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov'],
+      include: ['src/**'],
+      exclude: ['src/api/mock/**', 'src/test/**', 'src/main.tsx', 'src/vite-env.d.ts', '**/*.d.ts'],
+      thresholds: {
+        lines: 70,
+      },
+    },
   },
 })

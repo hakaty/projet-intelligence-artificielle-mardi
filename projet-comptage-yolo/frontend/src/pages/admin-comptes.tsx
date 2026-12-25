@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Sep } from '@/components/ui/sep'
 import { Skeleton } from '@/components/ui/skeleton'
 import { checkProtection } from '@/lib/admin-protections'
 import { pageCount, paginate } from '@/lib/history'
@@ -330,8 +331,8 @@ export function AdminComptesPage() {
             })}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ln px-5 py-3 text-xs text-mut">
               <span>
-                {pageItems.length} compte{pageItems.length > 1 ? 's' : ''} sur {filtered.length} · un compte désactivé
-                garde son historique
+                {pageItems.length} compte{pageItems.length > 1 ? 's' : ''} sur {filtered.length}
+                <Sep /> un compte désactivé garde son historique
               </span>
               {totalPages > 1 && (
                 <div className="flex gap-1">

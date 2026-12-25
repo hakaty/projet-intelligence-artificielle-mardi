@@ -64,7 +64,7 @@ export function ResultatImagePage() {
             <span className="font-mono">{fileName ?? 'Résultat image'}</span>
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 14%, transparent)', color: 'var(--ok)' }}
+              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', color: 'var(--ok)' }}
             >
               <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
               Terminé
@@ -137,7 +137,10 @@ export function ResultatImagePage() {
                       >
                         <span
                           className="absolute bottom-full left-0 mb-0.5 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap"
-                          style={{ backgroundColor: `var(${colorVar})`, color: '#0b0f17' }}
+                          // --s0 (fond de page) donne toujours un contraste suffisant ici : les
+                          // couleurs de classe (--car/--moto/--bus/--truck) sont foncées en jour
+                          // et claires en nuit, --s0 varie exactement à l'inverse.
+                          style={{ backgroundColor: `var(${colorVar})`, color: 'var(--s0)' }}
                         >
                           {box.label} {box.confidence.toFixed(2)}
                         </span>

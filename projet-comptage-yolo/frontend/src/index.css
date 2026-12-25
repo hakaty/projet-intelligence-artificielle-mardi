@@ -6,26 +6,6 @@
 @import '@fontsource/overpass-mono/600.css';
 @import '../design-tokens.css';
 
-/* Correctif maquette : le glyphe « · » (point médian) d'Overpass rend mal ;
-   on le fait venir d'une police système via unicode-range, le reste du texte
-   reste en Overpass grâce à l'ordre de la pile de polices. */
-@font-face {
-  font-family: 'CyDot';
-  src:
-    local('Arial'),
-    local('Helvetica'),
-    local('Segoe UI'),
-    local('Liberation Sans'),
-    local('DejaVu Sans');
-  unicode-range: U+00B7;
-  /* Les polices système ont une chasse (avance) bien plus large que celle d'Overpass
-     pour ce glyphe : sans ajustement, les espaces de part et d'autre de « · »
-     paraissent écrasés. size-adjust ramène son empattement proche de celui d'Overpass. */
-  size-adjust: 72%;
-  ascent-override: 100%;
-  descent-override: 100%;
-}
-
 @theme inline {
   --color-s0: var(--s0);
   --color-s1: var(--s1);
@@ -49,7 +29,7 @@
   --color-ko: var(--ko);
   --color-pend: var(--pend);
 
-  --font-sans: 'CyDot', 'Overpass', system-ui, sans-serif;
+  --font-sans: 'Overpass', system-ui, sans-serif;
   --font-mono: 'Overpass Mono', ui-monospace, monospace;
 
   --radius-card: 16px;

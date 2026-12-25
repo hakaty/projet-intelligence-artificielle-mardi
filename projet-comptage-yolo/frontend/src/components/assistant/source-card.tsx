@@ -1,4 +1,5 @@
 import type { SourceOutWithExtras } from '@/api/types'
+import { Sep } from '@/components/ui/sep'
 
 export function SourceCard({
   source,
@@ -35,7 +36,9 @@ export function SourceCard({
           {index + 1}
         </span>
         <span className="text-[13px] font-semibold text-ink">
-          {source.document} · {source.article}
+          {source.document}
+          <Sep />
+          {source.article}
         </span>
       </span>
       <span className="text-xs leading-[18px] text-mut italic">{'«'} {source.excerpt} {'»'}</span>

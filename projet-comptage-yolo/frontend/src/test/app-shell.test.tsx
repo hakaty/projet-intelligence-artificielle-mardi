@@ -5,7 +5,7 @@ import { renderApp } from './test-utils'
 describe('AppShell', () => {
   it('affiche une page 404 pour une route inconnue', () => {
     renderApp('/cette-route-n-existe-pas')
-    expect(screen.getByText('404 · Page introuvable')).toBeInTheDocument()
+    expect(screen.getByText(/404.*Page introuvable/)).toBeInTheDocument()
   })
 
   it("n'affiche pas la barre latérale sur /connexion", () => {

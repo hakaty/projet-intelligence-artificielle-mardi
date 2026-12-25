@@ -1,5 +1,6 @@
 import { Mic, Send, Square, X } from 'lucide-react'
 import { useRef, type KeyboardEvent } from 'react'
+import { Sep } from '@/components/ui/sep'
 import { MAX_RECORDING_SECONDS, useVoiceRecorder } from './use-voice-recorder'
 
 const WAVE_HEIGHTS = [8, 14, 22, 30, 18, 26, 34, 20, 12, 24, 32, 16, 10, 28, 36, 22, 14, 26, 18, 30, 12, 20, 28, 16]
@@ -24,7 +25,11 @@ function ListeningBar({ seconds, onCancel, onStop }: { seconds: number; onCancel
       />
       <span className="flex flex-col">
         <span className="text-[15px] font-semibold text-ink">Je vous écoute…</span>
-        <span className="text-xs text-mut">Relâchez pour terminer · {MAX_RECORDING_SECONDS} s max</span>
+        <span className="text-xs text-mut">
+          Relâchez pour terminer
+          <Sep />
+          {MAX_RECORDING_SECONDS} s max
+        </span>
       </span>
       <span aria-hidden="true" className="flex h-9 flex-1 items-center justify-center gap-[3px]">
         {WAVE_HEIGHTS.map((h, i) => (
@@ -182,8 +187,9 @@ export function Composer({
           style={{ background: 'var(--lanes)' }}
         >
           <span>
-            <strong className="font-semibold">Transcrit depuis votre voix</strong> · vérifiez ou corrigez le texte
-            avant d'envoyer.
+            <strong className="font-semibold">Transcrit depuis votre voix</strong>
+            <Sep />
+            vérifiez ou corrigez le texte avant d'envoyer.
           </span>
           <button
             type="button"

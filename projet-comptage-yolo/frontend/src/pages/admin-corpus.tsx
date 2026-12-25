@@ -9,7 +9,9 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Sep } from '@/components/ui/sep'
 import { Skeleton } from '@/components/ui/skeleton'
+import { withMidDots } from '@/lib/text'
 
 const REINDEX_STEPS = ['Extraction PyMuPDF', 'Découpage par article', 'Encodage BGE-M3', 'Index Qdrant']
 const REINDEX_DURATION_MS = 2000
@@ -227,7 +229,7 @@ export function AdminCorpusPage() {
         <section aria-label="Qualité de l'assistant" className="flex flex-col gap-3 rounded-card border border-ln bg-s1 p-6 shadow-sm">
           <div className="flex flex-col gap-0.5">
             <h2 className="m-0 text-xl font-semibold text-ink">Qualité mesurée</h2>
-            <span className="text-xs text-mut">RAGAS · 50 questions de référence · corpus v4</span>
+            <span className="text-xs text-mut">{withMidDots('RAGAS · 50 questions de référence · corpus v4')}</span>
           </div>
           {metrics.map((metric) => (
             <div key={metric.label} className="grid grid-cols-[100px_1fr_44px] items-center gap-3 text-[13px]">
@@ -241,7 +243,8 @@ export function AdminCorpusPage() {
             </div>
           ))}
           <span className="text-xs text-mut">
-            Seuil d'abstention : {mocksForced() ? '0,35' : '—'} · abstentions correctes {mocksForced() ? '9/10' : '—'}
+            Seuil d'abstention : {mocksForced() ? '0,35' : '—'}
+            <Sep /> abstentions correctes {mocksForced() ? '9/10' : '—'}
           </span>
         </section>
       </div>
@@ -263,7 +266,7 @@ export function AdminCorpusPage() {
 
         {rejectedMessage && (
           <div role="alert" className="flex items-center gap-2 border-b border-ln px-5 py-3 text-[13px]" style={{ color: 'var(--ko)' }}>
-            {rejectedMessage}
+            {withMidDots(rejectedMessage)}
           </div>
         )}
 
@@ -306,8 +309,8 @@ export function AdminCorpusPage() {
                         {kind}
                       </span>
                       <span className="flex min-w-0 flex-col">
-                        <span className="truncate font-semibold">{doc.title}</span>
-                        <span className="truncate text-xs text-mut">{doc.source}</span>
+                        <span className="truncate font-semibold">{withMidDots(doc.title)}</span>
+                        <span className="truncate text-xs text-mut">{withMidDots(doc.source)}</span>
                       </span>
                     </span>
                     <span className="shrink-0 md:hidden">{statusBadge}</span>

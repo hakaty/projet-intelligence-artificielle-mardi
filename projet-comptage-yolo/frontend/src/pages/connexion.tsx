@@ -10,6 +10,8 @@ import { useAuth } from '@/auth/AuthProvider'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { RoadScene } from '@/components/ui/road-scene'
+import { Sep } from '@/components/ui/sep'
+import { withMidDots } from '@/lib/text'
 
 const STATS = [
   { value: '4', label: 'classes COCO' },
@@ -24,7 +26,8 @@ const connexionSchema = z.object({
 
 type ConnexionForm = z.infer<typeof connexionSchema>
 
-function loginErrorMessage(error: unknown): string {
+// eslint-disable-next-line react-refresh/only-export-components -- testée directement (401/429/503)
+export function loginErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {
       return 'E-mail ou mot de passe incorrect. Après 5 essais, le compte est bloqué 15 minutes.'
@@ -115,7 +118,7 @@ export function ConnexionPage() {
             </div>
           </div>
           <p className="relative m-0 text-xs text-white/50">
-            Module Applications intelligentes · S2 · sujet n°8
+            {withMidDots('Module Applications intelligentes · S2 · sujet n°8')}
           </p>
         </section>
 
@@ -132,7 +135,7 @@ export function ConnexionPage() {
               className="flex items-start gap-3 rounded-control px-4 py-3 text-[13px] leading-5"
               style={{
                 color: 'var(--ko)',
-                backgroundColor: 'color-mix(in srgb, var(--ko) 14%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--ko) 10%, transparent)',
               }}
             >
               <AlertTriangle size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -215,7 +218,11 @@ export function ConnexionPage() {
               Service en ligne
             </span>
             <span className="font-mono">
-              API v1 · YOLO26n · {health?.version ?? 'v…'}
+              API v1
+              <Sep />
+              YOLO26n
+              <Sep />
+              {health?.version ?? 'v…'}
             </span>
           </div>
         </form>
