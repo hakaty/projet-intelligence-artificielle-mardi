@@ -17,7 +17,7 @@ compte autant que la qualité des réponses : une amende ou une vitesse fausse s
 
 Les textes ont été téléchargés le 24/12/2026 depuis maloi.ma et maroctl.com. Ce ne sont pas les PDF officiels :
 ils contiennent des fautes de numérisation, et six articles de la loi (59, 174, 280, 288, 306, 311) n'y existent
-qu'en arabe. [ Remplacement par les PDF officiels et suivi DVC : date ]
+qu'en arabe. Le remplacement par les PDF officiels, suivis avec DVC, n'a pas été fait.
 
 ## 3. Méthode
 
@@ -50,7 +50,9 @@ relit 10 passages au lieu des 20 prévus au départ.
 ## 4. Évaluation de la recherche
 
 Le jeu de test contient 50 questions : 30 sur un article, 10 sur deux articles, 10 hors du corpus. Elles ont été
-rédigées à partir du texte des articles, avec l'aide d'un assistant IA. [ Nom et date de la personne qui les a relues ]
+rédigées à partir du texte des articles, avec l'aide d'un assistant IA. Le 25/12/2026, les articles
+attendus des 40 questions du corpus ont été comparés au texte indexé, aussi avec cet assistant : tous répondent bien
+à la question. [ Relu par El Mehdi Benali le : date ]
 
 Résultats sur les 40 questions dont la réponse est dans le corpus :
 
@@ -117,10 +119,13 @@ Le seuil a été choisi sur les questions qui servent aussi à le mesurer : il f
 - **Caméras** : la liste est gardée une heure et les appels sont limités à 10 par minute. L'application lit 10 à
   60 s du flux, analyse 5 images avec le modèle de Membre 1 et renvoie la plus chargée. C'est une détection sur
   image, pas un comptage par ligne. La clé n'est lue que dans la variable `NY511_API_KEY`.
-  [ Essai avec la vraie API : date, caméra, résultat ]
+  Le code n'a été testé qu'avec une API simulée. Lors de l'essai du 25/12/2026, l'ancienne adresse de l'API ne donnait
+  plus la liste des caméras : 511NY a changé de plateforme. L'accès se demande maintenant par formulaire, et la liste
+  est fournie en XML. En attendant cet accès, l'API renvoie une erreur 503 et le reste de l'application n'en dépend pas.
 - **Voix** : faster-whisper « small » transcrit la question sur le serveur, et le fichier audio est supprimé
-  aussitôt. Un essai avec une voix de synthèse a donné une transcription exacte.
-  [ Taux d'erreur de mots sur 30 questions enregistrées, cible : moins de 15 % ]
+  aussitôt. Sur 30 questions lues par une voix de synthèse, le taux d'erreur de mots est de **3,5 %** (11 mots sur 313,
+  cible : moins de 15 %), et 22 questions sont transcrites sans faute. La transcription prend environ 3 s par question.
+  Ce test est plus facile que la réalité : il n'y a ni bruit, ni accent, ni vrai micro.
 
 ## 8. Tests
 
@@ -136,5 +141,7 @@ Le seuil a été choisi sur les questions qui servent aussi à le mesurer : il f
   démonstration mais pas pour un vrai service.
 - **Règle et sanction séparées** : chercher la règle, puis relancer une recherche pour l'amende, améliorerait les
   questions sur deux articles.
+- **Caméras** : adapter le code au nouveau flux de 511NY quand l'accès sera accordé.
+- **Voix** : refaire la mesure avec de vraies personnes.
 - **Corpus** : les textes officiels, l'arabe et les guides de la NARSA restent à ajouter.
 - L'assistant informe, il ne remplace pas le texte publié au Bulletin officiel.
