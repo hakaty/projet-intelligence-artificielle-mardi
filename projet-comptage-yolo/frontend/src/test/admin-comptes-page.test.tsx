@@ -44,12 +44,15 @@ describe('AdminComptesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Créer un compte' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
+    await user.type(screen.getByLabelText(/Nom complet/), 'Nouveau Membre')
     await user.type(screen.getByLabelText('Adresse e-mail'), 'nouveau@commune-fes.ma')
     await user.click(screen.getByRole('button', { name: 'Générer un mot de passe' }))
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    expect(await screen.findByText('nouveau@commune-fes.ma')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // 14 comptes désormais : le nouveau est sur la page 2 (pagination 10/page).
+    await user.click(await screen.findByRole('button', { name: 'Page suivante' }))
+    expect(await screen.findByText('Nouveau Membre')).toBeInTheDocument()
   })
 
   it('désactive puis réactive un compte', async () => {
@@ -107,6 +110,17 @@ describe('AdminComptesPage', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Désactiver' })).toBeDisabled()
     expect(screen.getByRole('menuitem', { name: 'Supprimer' })).toBeDisabled()
+  })
+
+  it('pagine à 10 comptes par page', async () => {
+    const user = await loginAsAdmin()
+
+    expect(screen.getByText(/10 comptes sur 13/)).toBeInTheDocument()
+    expect(screen.queryByText('lamia@commune-tetouan.ma')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Page suivante' }))
+    expect(await screen.findByText('lamia@commune-tetouan.ma')).toBeInTheDocument()
+    expect(screen.queryByText('admin@demo.local')).not.toBeInTheDocument()
   })
 
   it('aucun compte ne correspond à une recherche impossible', async () => {

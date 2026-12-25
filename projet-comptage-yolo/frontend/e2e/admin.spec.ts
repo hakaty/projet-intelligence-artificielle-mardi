@@ -17,9 +17,11 @@ test('admin crée un compte', async ({ page }) => {
   await page.getByLabel('Adresse e-mail').fill('nouveau@commune-fes.ma')
   await page.getByRole('button', { name: 'Générer un mot de passe' }).click()
   await page.getByRole('button', { name: 'Créer le compte' }).click()
-
-  await expect(page.getByText('nouveau@commune-fes.ma')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // 14 comptes désormais : le nouveau est sur la page 2 (pagination 10/page).
+  await page.getByRole('button', { name: 'Page suivante' }).click()
+  await expect(page.getByText('nouveau@commune-fes.ma')).toBeVisible()
 })
 
 test('admin désactive puis réactive un compte', async ({ page }) => {

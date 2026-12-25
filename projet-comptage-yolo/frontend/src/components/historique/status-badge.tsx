@@ -6,17 +6,19 @@ interface StatusVisual {
   bg: string
 }
 
+// 10 % (et non 14 %) : marge de contraste AA suffisante entre le texte (couleur pleine)
+// et le fond teinté, vérifié avec axe-core (voir e2e/accessibility.spec.ts).
 function visualFor(job: JobOutWithExtras): StatusVisual {
   if (job.status === 'done' && job.media_purged) {
-    return { label: 'Vidéo purgée', color: 'var(--pend)', bg: 'color-mix(in srgb, var(--pend) 14%, transparent)' }
+    return { label: 'Vidéo purgée', color: 'var(--pend)', bg: 'color-mix(in srgb, var(--pend) 10%, transparent)' }
   }
   if (job.status === 'done') {
-    return { label: 'Terminé', color: 'var(--ok)', bg: 'color-mix(in srgb, var(--ok) 14%, transparent)' }
+    return { label: 'Terminé', color: 'var(--ok)', bg: 'color-mix(in srgb, var(--ok) 10%, transparent)' }
   }
   if (job.status === 'failed') {
-    return { label: 'Échec', color: 'var(--ko)', bg: 'color-mix(in srgb, var(--ko) 14%, transparent)' }
+    return { label: 'Échec', color: 'var(--ko)', bg: 'color-mix(in srgb, var(--ko) 10%, transparent)' }
   }
-  return { label: 'En cours', color: 'var(--run)', bg: 'color-mix(in srgb, var(--run) 14%, transparent)' }
+  return { label: 'En cours', color: 'var(--run)', bg: 'color-mix(in srgb, var(--run) 10%, transparent)' }
 }
 
 export function StatusBadge({ job }: { job: JobOutWithExtras }) {

@@ -117,7 +117,7 @@ export function ResultatsPage() {
             <span className="font-mono">{meta.fileName}</span>
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 14%, transparent)', color: 'var(--ok)' }}
+              style={{ backgroundColor: 'color-mix(in srgb, var(--ok) 10%, transparent)', color: 'var(--ok)' }}
             >
               <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
               Terminé{extras.processing_s ? ` en ${formatDuration(extras.processing_s)}` : ''}

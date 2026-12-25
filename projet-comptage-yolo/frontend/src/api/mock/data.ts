@@ -89,6 +89,86 @@ export const MOCK_ADMIN_USERS: UserOutWithExtras[] = [
     last_login_at: '2026-10-02T09:40:00Z',
     analyses_count: 0,
   },
+  {
+    id: 205,
+    email: 'nadia@commune-tanger.ma',
+    role: 'user',
+    name: 'Nadia Bennani',
+    active: true,
+    created_at: '2026-03-11T09:00:00Z',
+    last_login_at: '2026-10-21T11:20:00Z',
+    analyses_count: 6,
+  },
+  {
+    id: 206,
+    email: 'youssef@projet-s2.ma',
+    role: 'user',
+    name: 'Youssef Hakati',
+    active: true,
+    created_at: '2026-01-10T09:00:00Z',
+    last_login_at: '2026-10-27T15:30:00Z',
+    analyses_count: 9,
+  },
+  {
+    id: 207,
+    email: 'karim@commune-fes.ma',
+    role: 'user',
+    name: 'Karim Ouazzani',
+    active: true,
+    created_at: '2026-04-02T09:00:00Z',
+    last_login_at: '2026-10-19T08:55:00Z',
+    analyses_count: 3,
+  },
+  {
+    id: 208,
+    email: 'sara@commune-marrakech.ma',
+    role: 'user',
+    name: 'Sara Idrissi',
+    active: true,
+    created_at: '2026-04-20T09:00:00Z',
+    last_login_at: '2026-10-22T13:10:00Z',
+    analyses_count: 21,
+  },
+  {
+    id: 209,
+    email: 'omar@commune-agadir.ma',
+    role: 'user',
+    name: 'Omar Benjelloun',
+    active: false,
+    created_at: '2026-05-05T09:00:00Z',
+    last_login_at: '2026-09-28T09:15:00Z',
+    analyses_count: 1,
+  },
+  {
+    id: 210,
+    email: 'imane@commune-oujda.ma',
+    role: 'user',
+    name: 'Imane Chafik',
+    active: true,
+    created_at: '2026-05-18T09:00:00Z',
+    last_login_at: '2026-10-20T16:40:00Z',
+    analyses_count: 8,
+  },
+  {
+    id: 211,
+    email: 'reda@commune-kenitra.ma',
+    role: 'user',
+    name: 'Reda Amrani',
+    active: true,
+    created_at: '2026-06-01T09:00:00Z',
+    last_login_at: '2026-10-15T10:05:00Z',
+    analyses_count: 2,
+  },
+  {
+    id: 212,
+    email: 'lamia@commune-tetouan.ma',
+    role: 'user',
+    name: 'Lamia Fassi',
+    active: true,
+    created_at: '2026-06-20T09:00:00Z',
+    last_login_at: '2026-10-24T12:00:00Z',
+    analyses_count: 5,
+  },
 ]
 
 /** Jeu « Corpus RAG » (F07), repris de `AdminCorpus.dc.html`. */
@@ -136,15 +216,41 @@ export const MOCK_RAG_DOCUMENTS: RagDocumentOut[] = [
 ]
 
 /**
- * Jeu « Supervision » (F07), repris de `AdminSupervision.dc.html`. L'API FastAPI n'y
- * figure pas : elle est vérifiée en réel via `GET /health` (voir `src/api/admin.ts`).
+ * Jeu « Supervision » (F08), repris de `AdminSupervision.dc.html` : les 4 cartes autres
+ * que l'API (vérifiée en réel via `GET /health`, voir `src/api/admin.ts`).
  */
 export const MOCK_SERVICE_STATUSES: ServiceStatusOut[] = [
-  { id: 'sqlite', name: 'Base SQLite', state: 'ok', detail: 'lecture/écriture · 2 ms', checked_at: new Date().toISOString() },
-  { id: 'mlflow', name: 'MLflow', state: 'ok', detail: 'tracking server joignable', checked_at: new Date().toISOString() },
-  { id: 'qdrant', name: 'Qdrant', state: 'ok', detail: 'collection "code_route" · 1 042 vecteurs', checked_at: new Date().toISOString() },
-  { id: 'yolo', name: 'Modèle YOLO', state: 'ok', detail: 'YOLO26n · v3 · chargé', checked_at: new Date().toISOString() },
-  { id: 'rag', name: 'Assistant RAG', state: 'ok', detail: 'Mistral AI · repli Ollama prêt', checked_at: new Date().toISOString() },
+  { id: 'model', name: 'Modèle', state: 'ok', detail: 'YOLO26n · v3 · OpenVINO · chargé', checked_at: new Date().toISOString() },
+  { id: 'llm', name: 'Service LLM', state: 'ok', detail: 'Mistral AI · repli Ollama prêt', checked_at: new Date().toISOString() },
+  { id: '511ny', name: 'API 511NY', state: 'degrade', detail: 'Quota 40 % · 4 appels/min sur 10 · cache 1 h', checked_at: new Date().toISOString() },
+  { id: 'purge', name: 'Purge 24 h', state: 'ok', detail: 'il y a 18 min · 6 médias supprimés', checked_at: new Date().toISOString() },
+]
+
+/** Jobs par heure (mock), repris de `AdminSupervision.dc.html` : utilisé quand aucun job
+ * de l'historique ne porte `created_at` (voir `src/lib/supervision.ts`). */
+export const MOCK_JOBS_PER_HOUR = [3, 5, 4, 7, 11, 9, 13, 10, 7, 5, 8, 12].map((ok, i) => ({
+  hour: `${String(i + 4).padStart(2, '0')}h`,
+  ok,
+  ko: [1, 1, 1, 0, 1, 0, 2, 0, 1, 0, 1, 0][i],
+}))
+
+/** Registre MLflow (lecture seule) : valeurs réelles de la comparaison des modèles,
+ * voir `ml/rapport/chapitre_membre1.md` section 3. Aucune route ne les expose encore :
+ * « — » tant que le mode mock n'est pas forcé (voir `docs/integration-front.md`). */
+export const MOCK_MODEL_REGISTRY = [
+  { name: 'YOLO26n', status: 'Production' as const, map50: 0.644, error: '1,9 %', fps: 10.9 },
+  { name: 'YOLO11n', status: 'Archivé' as const, map50: 0.596, error: '1,9 %', fps: 11.1 },
+  { name: 'YOLOv8n', status: 'Archivé' as const, map50: 0.584, error: '3,7 %', fps: 10.9 },
+]
+
+/** Journaux d'erreurs (mock) : route `GET /v1/admin/logs` proposée, voir
+ * `docs/integration-front.md`. */
+export const MOCK_ERROR_LOGS = [
+  { time: '15:31:08', level: 'ERROR' as const, endpoint: 'POST /v1/count/video', message: '500 · vidéo corrompue, image 876 illisible (job 9c21)' },
+  { time: '15:12:44', level: 'WARN' as const, endpoint: 'POST /v1/count/video', message: '413 · fichier de 74 Mo refusé (max 50 Mo)' },
+  { time: '14:58:02', level: 'WARN' as const, endpoint: 'GET /v1/admin/users', message: '403 · accès admin refusé (rôle USER)' },
+  { time: '14:40:19', level: 'INFO' as const, endpoint: 'POST /auth/token', message: '429 · limite de débit atteinte (slowapi)' },
+  { time: '14:05:51', level: 'ERROR' as const, endpoint: 'POST /v1/cameras/R11_017/capture', message: 'flux 511NY injoignable après 3 essais' },
 ]
 
 function countOut(

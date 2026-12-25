@@ -23,16 +23,16 @@ describe('AdminSupervisionPage', () => {
     vi.unstubAllEnvs()
   })
 
-  it('affiche les cartes de services avec un badge d’état', async () => {
+  it('affiche les cartes de services (API FastAPI, Modèle, LLM, 511NY, Purge) avec un badge d’état', async () => {
     await loginAndGoToSupervision()
 
-    expect(screen.getByText('Base SQLite')).toBeInTheDocument()
-    expect(screen.getByText('MLflow')).toBeInTheDocument()
-    expect(screen.getByText('Qdrant')).toBeInTheDocument()
-    expect(screen.getByText('Modèle YOLO')).toBeInTheDocument()
-    expect(screen.getByText('Assistant RAG')).toBeInTheDocument()
-    expect(screen.getAllByText('En ligne').length).toBeGreaterThanOrEqual(5)
-    expect(screen.getByText('Tous les services en ligne')).toBeInTheDocument()
+    expect(screen.getAllByText('Modèle').length).toBeGreaterThan(0)
+    expect(screen.getByText('Service LLM')).toBeInTheDocument()
+    expect(screen.getByText('API 511NY')).toBeInTheDocument()
+    expect(screen.getByText('Purge 24 h')).toBeInTheDocument()
+    expect(screen.getAllByText('En ligne').length).toBeGreaterThanOrEqual(3)
+    // API 511NY est volontairement en quota dégradé dans le mock : pas « tous en ligne ».
+    expect(screen.getByText('Certains services ne répondent pas')).toBeInTheDocument()
   })
 
   it('purge les médias après confirmation', async () => {
@@ -59,5 +59,34 @@ describe('AdminSupervisionPage', () => {
 
     const tile = screen.getByText("Jobs aujourd'hui").closest('div')
     expect(within(tile as HTMLElement).getByText('—')).toBeInTheDocument()
+  })
+
+  it('affiche le graphique « Jobs par heure » (mock faute de dates)', async () => {
+    await loginAndGoToSupervision()
+
+    expect(screen.getByRole('heading', { name: 'Jobs par heure' })).toBeInTheDocument()
+    expect(screen.getByText(/Total :/)).toBeInTheDocument()
+  })
+
+  it('affiche le registre MLflow avec les valeurs du rapport (mock)', async () => {
+    await loginAndGoToSupervision()
+
+    expect(screen.getByRole('heading', { name: 'Modèles · registre MLflow' })).toBeInTheDocument()
+    expect(screen.getByText('YOLO26n')).toBeInTheDocument()
+    expect(screen.getByText('0.644')).toBeInTheDocument()
+    expect(screen.getByText('Production')).toBeInTheDocument()
+  })
+
+  it('journaux d’erreurs : filtre Erreurs ne garde que les entrées ERROR', async () => {
+    const user = await loginAndGoToSupervision()
+
+    expect(screen.getByRole('heading', { name: "Journaux d'erreurs" })).toBeInTheDocument()
+    expect(screen.getAllByText('ERROR').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('WARN').length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('tab', { name: 'Erreurs' }))
+
+    expect(screen.queryAllByText('WARN')).toHaveLength(0)
+    expect(screen.getAllByText('ERROR').length).toBeGreaterThan(0)
   })
 })

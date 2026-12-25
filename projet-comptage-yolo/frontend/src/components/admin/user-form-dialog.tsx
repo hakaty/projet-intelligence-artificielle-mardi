@@ -9,17 +9,19 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 
 const createSchema = z.object({
+  name: z.string().optional(),
   email: z.string().email('Adresse e-mail invalide'),
   role: z.enum(['user', 'admin']),
   password: z.string().min(8, 'Au moins 8 caractères'),
 })
 
 const editSchema = z.object({
+  name: z.string().optional(),
   email: z.string().email('Adresse e-mail invalide'),
   role: z.enum(['user', 'admin']),
 })
 
-export type UserFormValues = { email: string; role: Role; password?: string }
+export type UserFormValues = { name?: string; email: string; role: Role; password?: string }
 
 const ROLE_OPTIONS: { value: Role; label: string; help: string }[] = [
   { value: 'user', label: 'Utilisateur', help: 'Analyse, historique, assistant' },
@@ -57,12 +59,12 @@ export function UserFormDialog({
     formState: { errors },
   } = useForm<UserFormValues>({
     resolver: zodResolver(isEdit ? editSchema : createSchema),
-    defaultValues: { email: user?.email ?? '', role: user?.role ?? 'user', password: '' },
+    defaultValues: { name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'user', password: '' },
   })
 
   useEffect(() => {
     if (open) {
-      reset({ email: user?.email ?? '', role: user?.role ?? 'user', password: '' })
+      reset({ name: user?.name ?? '', email: user?.email ?? '', role: user?.role ?? 'user', password: '' })
       setShowPassword(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- réinitialise seulement à l'ouverture
@@ -89,6 +91,18 @@ export function UserFormDialog({
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <label className="flex flex-col gap-2">
+          <span className="text-[13px] font-semibold">
+            Nom complet <span className="font-normal text-mut">(optionnel)</span>
+          </span>
+          <input
+            type="text"
+            autoComplete="name"
+            className="min-h-12 rounded-control border border-ls bg-s1 px-3.5 text-[15px] text-ink outline-none"
+            {...register('name')}
+          />
+        </label>
+
         <label className="flex flex-col gap-2">
           <span className="text-[13px] font-semibold">Adresse e-mail</span>
           <input

@@ -31,6 +31,7 @@ export function useAdminUsers() {
 }
 
 export interface CreateUserInput {
+  name?: string
   email: string
   role: Role
   password: string
@@ -39,6 +40,8 @@ export interface CreateUserInput {
 /**
  * Aucune route de création n'existe aujourd'hui (voir `docs/integration-front.md`) :
  * simulation locale sur le cache TanStack Query, toujours marquée « Données simulées ».
+ * `name` est envoyé si fourni, tel que proposé à Malak ; l'API réelle l'ignorera tant
+ * qu'elle ne l'accepte pas, sans faire échouer la création.
  */
 export function useCreateAdminUser() {
   const queryClient = useQueryClient()
@@ -48,6 +51,7 @@ export function useCreateAdminUser() {
       await delay(500)
       return {
         id: Date.now(),
+        name: input.name,
         email: input.email,
         role: input.role,
         active: true,
@@ -64,7 +68,7 @@ export function useCreateAdminUser() {
 export function useUpdateAdminUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { id: number; patch: Partial<Pick<UserOutWithExtras, 'email' | 'role' | 'active'>> }) => {
+    mutationFn: async (input: { id: number; patch: Partial<Pick<UserOutWithExtras, 'name' | 'email' | 'role' | 'active'>> }) => {
       markMockUsed()
       await delay(400)
       return input
