@@ -1,10 +1,12 @@
-# Assistant RAG + 511NY (Membre 4) : figer les versions dès que tout marche
-pymupdf
-FlagEmbedding
-qdrant-client
-rank-bm25
-langchain
-ragas
-httpx
-faster-whisper
+# Assistant RAG + 511NY (Membre 4) : versions testées ensemble (Python 3.11, sans GPU)
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface_hub==2.8.0
+numpy==2.4.6
+qdrant-client==1.21.0
+snowballstemmer==3.2.1
+pymupdf==2.3
+httpx==0.28.1            # même version que backend/
+imageio-ffmpeg==0.8.2    # même version que ml/
+faster-whisper==1.2.1
 pytest
