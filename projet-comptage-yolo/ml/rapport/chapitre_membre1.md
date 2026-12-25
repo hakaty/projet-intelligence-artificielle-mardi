@@ -7,11 +7,16 @@
 | Source | Usage | Quantité | Date de téléchargement |
 |---|---|---|---|
 | UA-DETRAC, version YOLO (Hugging Face, CC-BY-4.0) | mAP | 200 images tirées au hasard parmi 971, graine 42 | 23/12/2026 |
-| Vidéos à caméra fixe, Pexels [ liens ] | erreur de comptage | 5 vidéos, 93 véhicules, environ 1 min 40 | 23/12/2026 |
+| Vidéos à caméra fixe, Pexels (liens sous le tableau) | erreur de comptage | 5 vidéos, 93 véhicules, environ 1 min 40 | 23/12/2026 |
 | Extrait annoté dans CVAT | changements d'identifiant | [ … ] s | [ … ] |
 
-Les véhicules des vidéos sont comptés à la main avant de lancer le modèle, pour ne pas être influencé
-par son résultat. Les données sont versionnées avec DVC.
+Vidéos : route1 [ lien Pexels de route1 ] · [route2](https://www.pexels.com/video/13538222/) ·
+[route3](https://www.pexels.com/video/12569369/) · [route4](https://www.pexels.com/video/12586583/) ·
+[route5](https://www.pexels.com/video/13488845/). Les données sont versionnées avec DVC.
+
+Comptage de référence : pour route2 à route5, un premier comptage a été fait sur les images avec l'aide
+d'un assistant IA, avant de lancer le modèle. Pour route1, il a été corrigé à partir de la vidéo
+annotée par le modèle, ce qui peut l'influencer. [ Nom et date de la personne qui a tout recompté ]
 
 Limites : UA-DETRAC ne contient pas de motos, donc la mAP porte sur trois classes. La classe « van »
 n'existe pas dans COCO ; elle est comptée comme voiture.
@@ -57,7 +62,7 @@ donc 25 % d'erreur détaillée.
 | route4 | deux sens, un bus | 10 | 0 | 1 | 0 |
 | route5 | voie de bus, deux sens | 0 | 0 | 4 | 0 |
 
-Les vans et les pick-up sont comptés comme voitures. [ Qui a vérifié le comptage manuel, et quand ? ]
+Les vans et les pick-up sont comptés comme voitures.
 
 [ Capture d'écran de la comparaison dans MLflow ]
 
@@ -80,6 +85,16 @@ mAP avant export : 0,644 ; après : 0,638. Les erreurs de comptage sont identiqu
 
 ## 6. Limites et suites
 
-- Erreurs observées : [ véhicules cachés, nuit, pluie… avec une image pour chaque cas ].
+- **Camion vu de haut** (route1) : la cabine et la benne sont prises pour deux voitures. **Moto entre deux
+  files** (route1) : elle passe la ligne sans être comptée.
+
+  ![Erreurs sur route1](images/route1_erreurs.jpg)
+
+- **Véhicule caché** (route3) : une voiture franchit la ligne derrière une remorque et n'est pas comptée.
+  C'est la seule erreur de cette vidéo, malgré la faible lumière et la route mouillée.
+
+  ![Voiture cachée par une remorque sur route3](images/route3_occlusion.jpg)
+
 - Un changement d'identifiant près de la ligne peut faire oublier ou recompter un véhicule.
-- Vitesse estimée (BE14) : [ faite / non faite ; écart mesuré avec une vitesse connue ].
+- Vitesse estimée (BE14) : le calcul est écrit et testé sur des trajectoires simulées dont la vitesse est
+  connue. Il n'a pas été validé sur une vraie route, faute de distances mesurées sur place.
