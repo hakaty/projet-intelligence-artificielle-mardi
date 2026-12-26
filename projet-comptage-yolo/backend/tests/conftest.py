@@ -4,3 +4,4 @@ import tempfile
 
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.mkdtemp()}/test.db")
 os.environ.setdefault("JWT_SECRET", "secret-de-test")
+os.environ.setdefault("DEMO_PASSWORD", "mot-de-passe-de-test")

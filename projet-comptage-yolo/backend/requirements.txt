@@ -1,4 +1,7 @@
 # API (Membre 2) : versions figées, les mêmes que dans requirements.txt à la racine
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
 fastapi==0.141.1
 uvicorn[standard]==0.54.0
 httpx==0.28.1
@@ -8,3 +11,7 @@ python-multipart==0.0.34
 SQLAlchemy==2.0.45
 pytest==9.1.1
 ruff
+ultralytics==8.4.254
+supervision==0.34.2
+lap==0.5.14
+imageio-ffmpeg==0.8.2
