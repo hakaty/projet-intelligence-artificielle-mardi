@@ -20,13 +20,15 @@ Le jeton JWT renvoyé par `01-connexion.bru` est stocké en mémoire par
 `bru.setVar("token", ...)` et réutilisé par les requêtes suivantes ; `04-count-video.bru`
 stocke de même `jobId` pour `05-get-job.bru`.
 
-## Cas 413 (fichier > 50 Mo)
+## Cas 413 (fichier > 50 Mo) et Vidéo de test (carrefour-test.mp4)
 
-Le fichier de test > 50 Mo n'est pas versionné. Le créer localement avant de lancer
-`08-413-fichier-trop-gros.bru` (ignoré par Git) :
+Les fichiers vidéo (`gros-video.mp4` pour le cas 413 et `carrefour-test.mp4` pour le comptage) ne sont pas versionnés. Les créer localement dans `api-tests/fixtures/` avant de lancer la collection :
 
-- Windows : `fsutil file createnew api-tests\fixtures\gros-video.mp4 52428801`
-- Linux/macOS : `truncate -s 51M api-tests/fixtures/gros-video.mp4`
+- Créer `gros-video.mp4` (> 50 Mo) : 
+  - Windows : `fsutil file createnew api-tests\fixtures\gros-video.mp4 52428801`
+  - Linux/macOS : `truncate -s 51M api-tests/fixtures/gros-video.mp4`
+
+- Ajouter `carrefour-test.mp4` dans `api-tests/fixtures/` (ex: via `cp`).
 
 ## Secrets
 

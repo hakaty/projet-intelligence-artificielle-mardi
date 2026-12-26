@@ -6,13 +6,13 @@ meta {
 
 post {
   url: {{baseUrl}}/auth/token
-  body: form-urlencoded
+  body: formUrlEncoded
   auth: none
 }
 
 body:form-urlencoded {
-  ~username: user@exemple.ma
-  ~password: {{demoPassword}}
+  username: user@exemple.ma
+  password: {{demoPassword}}
 }
 
 script:post-response {

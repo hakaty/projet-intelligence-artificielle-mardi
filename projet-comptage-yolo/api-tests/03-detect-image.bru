@@ -6,7 +6,7 @@ meta {
 
 post {
   url: {{baseUrl}}/v1/detect/image
-  body: multipart-form
+  body: multipartForm
   auth: bearer
 }
 
@@ -15,8 +15,8 @@ auth:bearer {
 }
 
 body:multipart-form {
-  ~file: @file(./fixtures/trafic-test.png)
-  ~confidence: 0.5
+  file: @file(./fixtures/trafic-test.png)
+  confidence: 0.5
 }
 
 tests {
