@@ -80,11 +80,15 @@ L'image `backend/Dockerfile` installe `backend/requirements.txt` (avec `torch` C
 La CI (`.github/workflows/projet.yml`) lance trois jobs sur chaque PR : `backend` (pytest +
 ruff), `frontend` (lint, typecheck, tests, build, Playwright) et `ml` (pytest).
 
-## 5. Captures à insérer
+## 5. Captures
 
-À réaliser en local puis déposer dans `backend/rapport/images/` :
+![Documentation OpenAPI (/docs)](images/docs-openapi.png)
 
-- `docs-openapi.png` : écran `http://localhost:8000/docs` (routes et schémas) ;
-- `401.png` : réponse 401 à `GET /v1/me` sans jeton ;
-- `429.png` : réponse 429 après 60 appels en une minute ;
-- `docker-compose-ps.png` : sortie de `docker compose ps` (api, web, qdrant, mlflow).
+![Réponse 401 sans jeton](images/401.png)
+
+![Réponse 401 avec jeton invalide](images/401-jeton-invalide.png)
+
+![Réponse 429 après 60 appels en une minute](images/429.png)
+
+`docker-compose-ps.png` (sortie de `docker compose ps`) reste à ajouter après le lancement
+de la pile Docker.
