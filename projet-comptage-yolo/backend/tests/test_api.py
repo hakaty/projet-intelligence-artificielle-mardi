@@ -58,7 +58,7 @@ def test_run_job_accepte_le_dict_du_membre_1(client, monkeypatch, tmp_path):
         sys.modules,
         "comptage.inference",
         types.SimpleNamespace(
-            count_video=lambda path, line, confidence: {
+            count_video=lambda path, line, confidence, annotated_path=None, on_progress=None: {
                 "total": 3,
                 "by_class": {"car": 2, "motorcycle": 0, "bus": 1, "truck": 0},
                 "by_direction": {"in": 2, "out": 1},

@@ -7,7 +7,7 @@ sans le rôle admin donne 403. Les comptes sont lus dans la table SQLite.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import bcrypt
 import jwt
@@ -59,7 +59,7 @@ def seed_users(db: Session) -> None:
 def authenticate(db: Session, email: str, password: str) -> User | None:
     """Renvoie l'utilisateur si le couple email/mot de passe est correct."""
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or user.disabled or not verify_password(password, user.hashed_password):
+    if user is None or not user.active or not verify_password(password, user.hashed_password):
         return None
     return user
 
@@ -67,7 +67,7 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
 def list_users(db: Session = Depends(get_db)) -> list[UserOut]:
     """Renvoie les comptes (sans les mots de passe hachés) pour l'admin."""
     return [
-        UserOut(id=user.id, email=user.email, role=Role(user.role))
+        UserOut(id=user.id, email=user.email, role=Role(user.role), active=user.active)
         for user in db.scalars(select(User))
     ]
 
@@ -77,7 +77,7 @@ def create_access_token(email: str, role: str) -> str:
     payload = {
         "sub": email,
         "role": role,
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_MINUTES),
+        "exp": datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
@@ -95,11 +95,11 @@ def current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     user = db.scalar(select(User).where(User.email == payload.get("sub", "")))
-    if user is None or user.disabled:
+    if user is None or not user.active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Utilisateur inconnu"
         )
-    return UserOut(id=user.id, email=user.email, role=Role(user.role))
+    return UserOut(id=user.id, email=user.email, role=Role(user.role), active=user.active)
 
 
 def require_admin(user: UserOut = Depends(current_user)) -> UserOut:

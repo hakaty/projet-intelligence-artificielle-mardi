@@ -4,6 +4,9 @@ FROM python:3.11-slim
 WORKDIR /srv
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
+COPY rag/requirements.txt rag/requirements.txt
+RUN grep -v '^pytest' rag/requirements.txt > /tmp/rag-req.txt \
+ && pip install --no-cache-dir -r /tmp/rag-req.txt
 COPY backend/app backend/app
 COPY ml/comptage ml/comptage
 COPY rag/assistant rag/assistant

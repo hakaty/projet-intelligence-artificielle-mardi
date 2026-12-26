@@ -9,9 +9,15 @@ services:
       - path: .env
         required: false
     ports: ["8000:8000"]
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      RAG_DATA_DIR: /srv/rag/data
     volumes:
       - media:/srv/backend/data
       - ./ml/yolo26n.pt:/srv/ml/yolo26n.pt:ro
+      - ./rag/data:/srv/rag/data
+      - ./rag/corpus:/srv/rag/corpus
+    depends_on: [qdrant]
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest
