@@ -15,9 +15,9 @@ auth:bearer {
 }
 
 body:multipart-form {
-  ~file: @file(./fixtures/gros-video.mp4)
-  ~line: [0, 100, 640, 100]
-  ~confidence: 0.5
+  file: @file(./fixtures/gros-video.mp4)
+  line: [0, 100, 640, 100]
+  confidence: 0.5
 }
 
 tests {
