@@ -1,0 +1,28 @@
+meta {
+  name: 06 Question au RAG
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/v1/rag/ask
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "question": "Vitesse en agglomération ?",
+    "top_k": 5
+  }
+}
+
+tests {
+  test("Réponse sourcée 200 (ou 503 si rag absent)", function () {
+    expect([200, 503]).to.include(res.getStatus())
+  })
+}

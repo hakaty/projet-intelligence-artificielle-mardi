@@ -6,7 +6,11 @@ import types
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import ratelimit, routes
 from app.api.main import app
+from app.api.ratelimit import _hits
+
+FAUX_MP4 = b"\x00\x00\x00\x18ftypmp42"
 
 
 @pytest.fixture(scope="module")
@@ -58,7 +62,7 @@ def test_run_job_accepte_le_dict_du_membre_1(client, monkeypatch, tmp_path):
         sys.modules,
         "comptage.inference",
         types.SimpleNamespace(
-            count_video=lambda path, line, confidence: {
+            count_video=lambda path, line, confidence, annotated_path=None, on_progress=None: {
                 "total": 3,
                 "by_class": {"car": 2, "motorcycle": 0, "bus": 1, "truck": 0},
                 "by_direction": {"in": 2, "out": 1},
@@ -66,7 +70,7 @@ def test_run_job_accepte_le_dict_du_membre_1(client, monkeypatch, tmp_path):
         ),
     )
     video = tmp_path / "v.mp4"
-    video.write_bytes(b"0")
+    video.write_bytes(FAUX_MP4)
     r = client.post(
         "/v1/count/video",
         headers=token(client),
@@ -77,3 +81,45 @@ def test_run_job_accepte_le_dict_du_membre_1(client, monkeypatch, tmp_path):
     job = client.get(f"/v1/jobs/{r.json()['job_id']}", headers=token(client)).json()
     assert job["status"] == "done", job
     assert job["result"]["total"] == 3
+
+
+def test_validation_fichiers_413_et_422(client, monkeypatch):
+    headers = token(client)
+    monkeypatch.setattr(routes, "MAX_UPLOAD_BYTES", 64)
+    r = client.post(
+        "/v1/count/video",
+        headers=headers,
+        files={"file": ("v.mp4", FAUX_MP4 + b"x" * 100, "video/mp4")},
+        data={"line": "[0, 100, 640, 100]"},
+    )
+    assert r.status_code == 413, r.text
+
+    r = client.post(
+        "/v1/detect/image",
+        headers=headers,
+        files={"file": ("x.exe", FAUX_MP4, "application/octet-stream")},
+    )
+    assert r.status_code == 422, r.text
+
+    r = client.post(
+        "/v1/detect/image",
+        headers=headers,
+        files={"file": ("x.png", b"pas une image", "image/png")},
+    )
+    assert r.status_code == 422, r.text
+
+    r = client.post(
+        "/v1/rag/transcribe",
+        headers=headers,
+        files={"file": ("note.webm", b"audio", "text/plain")},
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_limite_debit_429(client, monkeypatch):
+    monkeypatch.setattr(ratelimit, "LIMIT_PER_WINDOW", 2)
+    _hits.clear()
+    assert client.get("/v1/jobs").status_code == 401
+    assert client.get("/v1/jobs").status_code == 401
+    assert client.get("/v1/jobs").status_code == 429
+    _hits.clear()

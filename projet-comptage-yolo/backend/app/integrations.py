@@ -34,16 +34,62 @@ def count_image(path: str, confidence: float) -> DetectionOut:
     )
 
 
-def count_video(path: str, line: list[int], confidence: float) -> CountOut:
-    """Membre 1 : comptage sur une vidéo (total, par classe, par direction)."""
+def count_video(
+    path: str,
+    line: list[int],
+    confidence: float,
+    annotated_path: str | None = None,
+    on_progress=None,
+) -> CountOut:
+    """Membre 1 : comptage sur une vidéo (total, par classe, par direction et détails)."""
+    kwargs = {}
+    if annotated_path is not None:
+        kwargs["annotated_path"] = annotated_path
+    if on_progress is not None:
+        kwargs["on_progress"] = on_progress
     return CountOut.model_validate(
-        _call("comptage.inference", "count_video", path, line, confidence)
+        _call("comptage.inference", "count_video", path, line, confidence, **kwargs)
     )
 
 
 def rag_ask(question: str, top_k: int) -> RagAskOut:
     """Membre 4 : question/réponse avec sources règlementaires."""
     return RagAskOut.model_validate(_call("assistant.service", "ask", question, top_k))
+
+
+def transcribe(path: str) -> dict:
+    """Membre 4 : transcription vocale (le module supprime le fichier)."""
+    return _call("assistant.voice", "transcribe", path)
+
+
+def corpus_list_documents() -> list[dict]:
+    """Membre 4 : liste des documents du corpus."""
+    return _call("assistant.corpus_admin", "list_documents")
+
+
+def corpus_add_document(path: str, name: str) -> dict:
+    """Membre 4 : ajout d'un document au corpus."""
+    return _call("assistant.corpus_admin", "add_document", path, name)
+
+
+def corpus_delete_document(doc_id: str) -> None:
+    """Membre 4 : suppression d'un document du corpus."""
+    return _call("assistant.corpus_admin", "delete_document", doc_id)
+
+
+def corpus_reindex() -> dict:
+    """Membre 4 : réindexation du corpus en tâche de fond."""
+    return _call("assistant.corpus_admin", "reindex")
+
+
+def corpus_status() -> dict:
+    """Membre 4 : état de la réindexation."""
+    return _call("assistant.corpus_admin", "status")
+
+
+def corpus_quality() -> dict:
+    """Membre 4 : dernières mesures de qualité du RAG."""
+    return _call("assistant.corpus_admin", "quality")
 
 
 def list_cameras() -> list[CameraOut]:

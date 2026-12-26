@@ -1,0 +1,27 @@
+meta {
+  name: 08 Cas 413 fichier trop gros
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/v1/count/video
+  body: multipart-form
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  ~file: @file(./fixtures/gros-video.mp4)
+  ~line: [0, 100, 640, 100]
+  ~confidence: 0.5
+}
+
+tests {
+  test("413 fichier > 50 Mo", function () {
+    expect(res.getStatus()).to.equal(413)
+  })
+}

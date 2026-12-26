@@ -1,0 +1,27 @@
+meta {
+  name: 03 Détection image
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/detect/image
+  body: multipart-form
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  ~file: @file(./fixtures/trafic-test.png)
+  ~confidence: 0.5
+}
+
+tests {
+  test("Détection image 200", function () {
+    expect(res.getStatus()).to.equal(200)
+    expect(res.getBody().boxes).to.be.an("array")
+  })
+}

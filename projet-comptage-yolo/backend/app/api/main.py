@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from app.api.ratelimit import rate_limit
 from app.api.routes import router as v1_router
 from app.api.schemas import HealthOut, Token, UserOut
 from app.api.security import (
@@ -63,13 +64,13 @@ def login(
     return Token(access_token=create_access_token(user.email, user.role))
 
 
-@app.get("/v1/me", response_model=UserOut)
+@app.get("/v1/me", response_model=UserOut, dependencies=[Depends(rate_limit)])
 def me(user: UserOut = Depends(current_user)) -> UserOut:
     """Renvoie le profil du porteur du jeton (route protégée de démonstration)."""
     return user
 
 
-@app.get("/v1/admin/users", response_model=list[UserOut])
+@app.get("/v1/admin/users", response_model=list[UserOut], dependencies=[Depends(rate_limit)])
 def admin_users(
     users: list[UserOut] = Depends(list_users),
     admin: UserOut = Depends(require_admin),

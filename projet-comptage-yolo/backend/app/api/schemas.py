@@ -37,6 +37,13 @@ class UserOut(BaseModel):
     id: int
     email: str
     role: Role
+    active: bool | None = None
+
+
+class UserPatch(BaseModel):
+    email: str | None = Field(default=None, min_length=5)
+    role: Role | None = None
+    active: bool | None = None
 
 
 class Token(BaseModel):
@@ -63,6 +70,12 @@ class CountOut(BaseModel):
     total: int
     by_class: dict[str, int]
     by_direction: dict[str, int]
+    by_class_direction: dict[str, dict[str, int]] | None = None
+    passages: list[dict] | None = None
+    duration_s: float | None = None
+    processing_s: float | None = None
+    speed_kmh: dict[str, float] | None = None
+    annotated_video_url: str | None = None
 
 
 class JobOut(BaseModel):

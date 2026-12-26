@@ -1,0 +1,17 @@
+meta {
+  name: 07 Cas 401 sans jeton
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/v1/jobs
+  body: none
+  auth: none
+}
+
+tests {
+  test("401 sans jeton", function () {
+    expect(res.getStatus()).to.equal(401)
+  })
+}

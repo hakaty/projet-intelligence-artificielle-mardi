@@ -10,3 +10,5 @@ mlruns/
 *.pt
 node_modules/
 frontend/dist/
+api-tests/fixtures/gros-*
+api-tests/environments/*.local.bru

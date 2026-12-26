@@ -6,11 +6,21 @@ PostgreSQL en changeant uniquement DATABASE_URL.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, create_engine
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    create_engine,
+    inspect,
+    text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from app.api.schemas import JobStatus, Role
 
@@ -25,7 +35,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 def _utcnow() -> datetime:
     """UTC naïf : compatible avec DateTime SQLite et sans avertissement Python."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class Base(DeclarativeBase):
@@ -41,7 +51,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(String(20), default=Role.user.value)
-    disabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utcnow)
 
 
@@ -87,13 +97,35 @@ class CountResult(Base):
     total: Mapped[int] = mapped_column(Integer, default=0)
     by_class: Mapped[str] = mapped_column(String(1000), default="{}")
     by_direction: Mapped[str] = mapped_column(String(1000), default="{}")
+    extras: Mapped[str | None] = mapped_column(String(8000), nullable=True)
     annotated_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 
 def init_db() -> None:
-    """Crée le dossier et les tables si besoin (appelé au démarrage de l'API)."""
+    """Crée le dossier et les tables si besoin (appelé au démarrage de l'API).
+
+    Met aussi à jour une base créée par une version précédente de l'API :
+    create_all() crée les tables manquantes mais n'ajoute jamais de colonne.
+    """
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+    _migrer()
+
+
+def _migrer() -> None:
+    """Ajoute les colonnes récentes et retire `users.disabled` (remplacée par `active`)."""
+    users = {c["name"] for c in inspect(engine).get_columns("users")}
+    resultats = {c["name"] for c in inspect(engine).get_columns("count_results")}
+    with engine.begin() as conn:
+        if "active" not in users:
+            conn.execute(text("ALTER TABLE users ADD COLUMN active BOOLEAN NOT NULL DEFAULT 1"))
+        if "disabled" in users:
+            conn.execute(text("UPDATE users SET active = 0 WHERE disabled = 1"))
+            conn.execute(text("ALTER TABLE users DROP COLUMN disabled"))
+        if "extras" not in resultats:
+            conn.execute(text("ALTER TABLE count_results ADD COLUMN extras VARCHAR(8000)"))
+        if "annotated_path" not in resultats:
+            conn.execute(text("ALTER TABLE count_results ADD COLUMN annotated_path VARCHAR(500)"))
 
 
 def get_db():
