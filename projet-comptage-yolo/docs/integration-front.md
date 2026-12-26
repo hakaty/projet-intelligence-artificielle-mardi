@@ -4,6 +4,39 @@ Rédigé par le Front (Membre 3) pour Hajar (Membre 1, modèle) et Malak (Membre
 Ne modifie ni `backend/`, ni `ml/` : c'est une proposition, à valider avant tout
 changement de `backend/app/api/schemas.py`.
 
+## État au F09a : ce qui est livré, ce qui reste à Malak
+
+**Livré par Hajar** (`ml/comptage/inference.py::count_video`, lecture seule) : le dict
+renvoyé contient maintenant `by_class_direction`, `passages`, `duration_s`,
+`processing_s` et `speed_kmh` (si calibré) — exactement le format proposé plus bas
+(« Champs proposés (tous optionnels, ajoutés à `CountOut`) »). Vidéo annotée disponible
+(le chemin, pas l'URL servie par l'API) et avancement (`on_progress`). Côté front : lu
+par `src/api/result-extras.ts::parseResultExtras`, testé avec un exemple réel de sortie
+dans `src/test/result-extras.test.ts`.
+
+**Livré par Mehdi** (`rag/assistant/corpus_admin.py`, lecture seule) : `list_documents()`
+renvoie `{id, name, source, passages, added_at, status, error}` avec
+`status: "indexed" | "pending" | "running" | "error"` — proche mais pas identique au
+format déjà utilisé par le front (`title`, `status: "indexe" | "a_indexer" | "en_cours" |
+"erreur"`, voir « Routes du corpus RAG » mis à jour plus bas). `status()` (avancement
+réindexation) et `quality()` (RAGAS) existent aussi. Côté front : les deux formats sont
+acceptés par `src/api/adapters/corpus.ts::adaptRagDocuments`, déjà branché dans
+`src/api/admin.ts::fetchRagDocuments` (encore sur mock tant que la route n'existe pas),
+testé pour les deux formats dans `src/test/corpus-adapter.test.ts`.
+
+**Reste à exposer par Malak** (`backend/`, PR en attente — aucune de ces routes
+n'existe encore, tout reste donc en données simulées) :
+- `GET /v1/count/video` (et `/v1/detect/image` si pertinent) : ajouter les champs
+  ci-dessus à `CountOut` (« Champs proposés », plus bas dans cette section).
+- `GET/POST /v1/rag/documents`, `DELETE /v1/rag/documents/{id}`,
+  `POST /v1/rag/documents/reindex` : brancher sur les fonctions déjà prêtes de
+  `corpus_admin.py` (« Routes du corpus RAG », bloc Administration F07).
+- `GET /v1/rag/status` (avancement réindexation) et `GET /v1/rag/quality` (RAGAS) :
+  brancher sur `corpus_admin.status()`/`quality()`.
+- `GET/POST/PATCH/DELETE /v1/admin/users` (« Routes de gestion des comptes », bloc
+  Administration F07) et `GET /v1/admin/status` (« Route de supervision », même bloc) :
+  encore à définir côté API, rien de prêt côté Hajar/Mehdi à brancher pour celles-ci.
+
 ## Constat
 
 `ml/comptage/video.py::count_video` calcule déjà un `ResultatComptage` bien plus riche
@@ -389,14 +422,39 @@ Le front applique déjà ces règles (`src/lib/admin-protections.ts`), mais elle
 - le dernier compte avec `role=admin` ne peut être ni supprimé, ni désactivé, ni
   rétrogradé (réponse proposée : `409 Conflict` avec un message explicite).
 
-## 3. Routes du corpus RAG (proposées, Mehdi)
+## 3. Routes du corpus RAG (fonctions prêtes côté Mehdi, routes encore à exposer par Malak)
 
-| Route | Méthode | Entrée | Sortie |
-|---|---|---|---|
-| `/v1/rag/documents` | `GET` | — | `RagDocumentOut[]` |
-| `/v1/rag/documents` | `POST` | `multipart/form-data` (`file`: PDF/MD/TXT) | `RagDocumentOut` (`status="en_cours"`) |
-| `/v1/rag/documents/{id}` | `DELETE` | — | 204 |
-| `/v1/rag/documents/reindex` | `POST` | — | 202 (statut consultable via `GET /v1/rag/documents`) |
+`rag/assistant/corpus_admin.py` (lecture seule) a maintenant tout le nécessaire côté
+Mehdi : `list_documents()`, `add_document(path, name)`, `delete_document(doc_id)`,
+`reindex(attendre=False)`, `status()`, `quality()`. Il ne reste qu'à les exposer en
+routes HTTP :
+
+| Route (proposée) | Méthode | Entrée | Sortie | Appelle (Mehdi) |
+|---|---|---|---|---|
+| `/v1/rag/documents` | `GET` | — | `RagDocumentOut[]` (format Mehdi, ci-dessous) | `list_documents()` |
+| `/v1/rag/documents` | `POST` | `multipart/form-data` (`file`) | `RagDocumentOut` (`status="pending"`) | `add_document()` |
+| `/v1/rag/documents/{id}` | `DELETE` | — | 204 | `delete_document()` |
+| `/v1/rag/documents/reindex` | `POST` | — | 202 (`status()` donne l'avancement) | `reindex()` |
+| `/v1/rag/status` | `GET` | — | avancement réindexation (`state`, `processed`, `total`, `step`, `error`) | `status()` |
+| `/v1/rag/quality` | `GET` | — | `recall_at_5`, `mrr`, `faithfulness`, `relevancy`, `abstention_threshold` | `quality()` |
+
+Format **réel** renvoyé par `list_documents()` (différent de celui déjà utilisé par le
+front — voir `src/api/adapters/corpus.ts`, qui accepte les deux) :
+
+```python
+# rag/assistant/corpus_admin.py::_public
+{
+    "id": str,
+    "name": str,
+    "source": str,
+    "passages": int,
+    "added_at": str,  # date ISO (YYYY-MM-DD), pas un datetime complet
+    "status": Literal["indexed", "pending", "running", "error"],
+    "error": str | None,
+}
+```
+
+Format utilisé par le front jusqu'ici (`src/api/types.ts::RagDocumentOut`, mock) :
 
 ```python
 class RagDocumentOut(BaseModel):
@@ -408,16 +466,22 @@ class RagDocumentOut(BaseModel):
     status: Literal["indexe", "en_cours", "erreur", "a_indexer"]
 ```
 
-Exemple :
+Si la route livrée par Malak renvoie le format Mehdi tel quel (le plus probable,
+puisque c'est déjà le format réel), `adaptRagDocuments` le convertit automatiquement
+(`name→title`, `indexed→indexe`, `pending→a_indexer`, `running→en_cours`,
+`error→erreur`) : rien à changer côté front le jour où la route existe.
+
+Exemple (format Mehdi, réel) :
 
 ```json
 {
-  "id": "doc-loi-52-05",
-  "title": "Loi 52-05 portant Code de la route",
-  "source": "narsa.ma · modifiée par la loi 116-14",
+  "id": "loi-52-05",
+  "name": "Loi 52-05 portant Code de la route",
+  "source": "narsa.ma",
   "passages": 612,
-  "added_at": "2026-10-18T00:00:00Z",
-  "status": "indexe"
+  "added_at": "2026-10-18",
+  "status": "indexed",
+  "error": null
 }
 ```
 

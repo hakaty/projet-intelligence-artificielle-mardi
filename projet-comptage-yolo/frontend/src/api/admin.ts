@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { adaptRagDocuments } from './adapters/corpus'
 import { generatePassword } from '@/lib/password'
 import { markMockUsed } from '@/lib/mock-status'
 import { MOCK_ADMIN_USERS, MOCK_RAG_DOCUMENTS, MOCK_SERVICE_STATUSES, mocksForced } from './mock'
@@ -114,7 +115,9 @@ export function useResetAdminPassword() {
 /** Aucune route `/v1/rag/documents` aujourd'hui (Mehdi) : toujours mock. */
 export async function fetchRagDocuments(): Promise<RagDocumentOut[]> {
   return withMockFallback(
-    async () => (await api.get<RagDocumentOut[]>('/v1/rag/documents')).data,
+    // adaptRagDocuments : accepte le format de Mehdi (name, status indexed/pending/running/
+    // error) tel quel, au cas où la route livrée par Malak le renvoie sans transformation.
+    async () => adaptRagDocuments((await api.get('/v1/rag/documents')).data),
     () => MOCK_RAG_DOCUMENTS,
   )
 }

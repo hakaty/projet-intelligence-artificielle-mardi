@@ -25,11 +25,11 @@ describe('captureCamera', () => {
     expect(result).toEqual(detection)
   })
 
-  it('retombe sur la donnée simulée si le module caméras répond 503', async () => {
+  // F09a : hors VITE_USE_MOCKS=true, plus de secours caché sur 503 — l'erreur réelle
+  // remonte à l'appelant (voir api/mock/with-fallback.ts).
+  it('propage l’erreur si le module caméras répond 503 (pas de secours caché hors mock)', async () => {
     vi.spyOn(api, 'post').mockRejectedValue({ isAxiosError: true, response: { status: 503 } })
 
-    const result = await captureCamera('cam-511ny-25a-main', 30)
-
-    expect(result.boxes.length).toBeGreaterThan(0)
+    await expect(captureCamera('cam-511ny-25a-main', 30)).rejects.toBeTruthy()
   })
 })
