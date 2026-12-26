@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ResultatsPage } from '@/pages/resultats'
 import { ThemeProvider } from '@/lib/theme'
 
@@ -21,6 +21,10 @@ function renderResultats(jobId: string) {
 }
 
 describe('ResultatsPage — avec et sans champs optionnels', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_USE_MOCKS', 'true')
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
   })

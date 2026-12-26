@@ -7,30 +7,17 @@ import type {
   RagAskOutWithExtras,
   RagDocumentOut,
   ServiceStatusOut,
-  UserOut,
   UserOutWithExtras,
 } from '@/api/types'
 
 /**
  * Données simulées, au même format que `schemas.py`, reprises de
- * `docs/maquette/sources/*.dc.html`. Mots de passe de démo : usage interne au mock
- * uniquement, jamais affichés à l'écran ni dans la console.
+ * `docs/maquette/sources/*.dc.html`. Les comptes de démo (mots de passe inclus) sont dans
+ * `./accounts` (import dynamique dans `AuthProvider`), pas ici : voir ce fichier pour
+ * pourquoi ils ne doivent pas être dans le bundle de production.
  */
 
-export interface MockAccount {
-  user: UserOut
-  password: string
-  token: string
-}
-
-export const MOCK_ACCOUNTS: MockAccount[] = [
-  { user: { id: 101, email: 'admin@demo.local', role: 'admin' }, password: 'demo-admin-2026', token: 'mock-token-admin' },
-  { user: { id: 102, email: 'user@demo.local', role: 'user' }, password: 'demo-user-2026', token: 'mock-token-user' },
-]
-
 export const MOCK_HEALTH: HealthOut = { status: 'ok', version: '0.1.0-mock' }
-
-export const MOCK_USERS: UserOut[] = MOCK_ACCOUNTS.map((account) => account.user)
 
 /**
  * Jeu « Comptes » (F07), repris de `AdminComptes.dc.html` : le compte admin de démo

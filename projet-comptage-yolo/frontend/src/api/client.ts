@@ -12,7 +12,9 @@ export class ApiError extends Error {
   }
 }
 
-/** 503 (module non livré) ou réseau injoignable : les appelants retombent sur les mocks. */
+/** 503 (module non livré) ou réseau injoignable. En mode mock (`VITE_USE_MOCKS=true`), les
+ * appelants peuvent choisir de retomber sur une donnée simulée ; sinon (notamment en
+ * production), l'erreur formatée ci-dessous remonte telle quelle jusqu'à l'écran. */
 export function isServiceUnavailable(error: unknown): boolean {
   // Un ApiError sans statut vient d'une erreur réseau (pas de réponse du tout).
   if (error instanceof ApiError) return error.status === 503 || error.status === undefined
@@ -49,6 +51,14 @@ api.interceptors.response.use(
     }
 
     const detail = error.response?.data?.detail
+    if (status === 503 || !error.response) {
+      // Erreur affichée telle quelle (pas de donnée simulée cachée derrière), voir
+      // api/mock/with-fallback.ts : « Service indisponible : … » plutôt qu'un message
+      // technique brut (ex. "Network Error").
+      const detailText = typeof detail === 'string' ? detail : error.message || 'connexion impossible'
+      return Promise.reject(new ApiError(`Service indisponible : ${detailText}`, status))
+    }
+
     const message = typeof detail === 'string' ? detail : error.message
     return Promise.reject(new ApiError(message, status))
   },

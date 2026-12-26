@@ -49,7 +49,7 @@ def _telecharger() -> list[dict]:
     except ValueError:
         donnees = None
     if not isinstance(donnees, list):
-        raise indisponible("Réponse inattendue de 511NY : clé invalide ou trop d'appels")
+        raise indisponible("Réponse inattendue de 511NY : clé invalide, trop d'appels ou API modifiée (voir rag/README.md)")
     cameras = [{k.lower(): v for k, v in c.items()} for c in donnees]
     return [c for c in cameras
             if str(c.get("videourl") or "").startswith("https://") and not c.get("disabled") and not c.get("blocked")]

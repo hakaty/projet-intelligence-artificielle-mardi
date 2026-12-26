@@ -34,4 +34,48 @@ describe('parseResultExtras', () => {
     const extras = parseResultExtras({ duration_s: 'pas un nombre' })
     expect(extras).toEqual({})
   })
+
+  it("lit tel quel un exemple réel de `ml.comptage.inference.count_video` (Hajar)", () => {
+    // Reproduit le dict renvoyé par count_video (voir ml/comptage/inference.py et
+    // ml/tests/test_inference.py::test_count_video_en_pixels/test_count_video_options) :
+    // l'API ajoute seulement `annotated_video_url` par-dessus ce format.
+    const raw = {
+      total: 1,
+      by_class: { car: 0, motorcycle: 0, bus: 1, truck: 0 },
+      by_direction: { in: 0, out: 1 },
+      by_class_direction: {
+        car: { in: 0, out: 0 },
+        motorcycle: { in: 0, out: 0 },
+        bus: { in: 0, out: 1 },
+        truck: { in: 0, out: 0 },
+      },
+      passages: [{ t_s: 1.18, label: 'bus', direction: 'out' }],
+      duration_s: 2.4,
+      processing_s: 0.87,
+      speed_kmh: { bus: 30.4 },
+      annotated_video_url: '/v1/jobs/abc123/video',
+    }
+
+    const extras = parseResultExtras(raw)
+    expect(extras.by_class_direction).toEqual(raw.by_class_direction)
+    expect(extras.passages).toEqual(raw.passages)
+    expect(extras.duration_s).toBe(2.4)
+    expect(extras.processing_s).toBe(0.87)
+    expect(extras.speed_kmh).toEqual({ bus: 30.4 })
+    expect(extras.annotated_video_url).toBe('/v1/jobs/abc123/video')
+  })
+
+  it("accepte un résultat sans speed_kmh (pas de calibration, jamais envoyé par Hajar dans ce cas)", () => {
+    const extras = parseResultExtras({
+      total: 1,
+      by_class: { car: 0, motorcycle: 0, bus: 1, truck: 0 },
+      by_direction: { in: 0, out: 1 },
+      by_class_direction: { bus: { in: 0, out: 1 } },
+      passages: [{ t_s: 1.18, label: 'bus', direction: 'out' }],
+      duration_s: 2.4,
+      processing_s: 0.87,
+    })
+    expect(extras.speed_kmh).toBeUndefined()
+    expect(extras.duration_s).toBe(2.4)
+  })
 })

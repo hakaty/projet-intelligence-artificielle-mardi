@@ -23,17 +23,10 @@ export async function askRag(question: string, topK = 5, context?: string): Prom
     return findMockRagAnswer(question)
   }
 
-  try {
-    const { data } = await api.post<RagAskOutWithExtras>('/v1/rag/ask', { question: sentQuestion, top_k: topK })
-    return { ...data, ...parseRagExtras(data) }
-  } catch (error) {
-    if (isServiceUnavailable(error)) {
-      markMockUsed()
-      await delay(1000)
-      return findMockRagAnswer(question)
-    }
-    throw error
-  }
+  // Plus de secours caché sur 503/réseau (voir api/mock/with-fallback.ts) : hors
+  // VITE_USE_MOCKS=true, une vraie panne remonte telle quelle jusqu'à l'écran.
+  const { data } = await api.post<RagAskOutWithExtras>('/v1/rag/ask', { question: sentQuestion, top_k: topK })
+  return { ...data, ...parseRagExtras(data) }
 }
 
 export function useAskRag() {

@@ -1,6 +1,7 @@
 """Appel au LLM : une API compatible OpenAI (Mistral par défaut), sinon Ollama en local."""
 import logging
 import os
+import time
 
 import httpx
 
@@ -17,16 +18,25 @@ def fournisseurs() -> list[tuple[str, str, str]]:
     return [(config.LLM_URL, config.LLM_MODELE, cle), local] if cle else [local]
 
 
+def _envoyer(url: str, modele: str, cle: str, messages: list[dict]) -> httpx.Response:
+    """Un appel, répété si l'API répond « trop de requêtes »."""
+    for essai in range(config.LLM_ESSAIS):
+        r = httpx.post(
+            f"{url.rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {cle}"},
+            json={"model": modele, "messages": messages, "temperature": 0, "max_tokens": 600},
+            timeout=httpx.Timeout(120, connect=5),
+        )
+        if r.status_code != 429 or essai == config.LLM_ESSAIS - 1:
+            break
+        time.sleep(min(2 ** (essai + 1), 30))
+    return r.raise_for_status()
+
+
 def discuter(messages: list[dict]) -> str:
     for url, modele, cle in fournisseurs():
         try:
-            r = httpx.post(
-                f"{url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {cle}"},
-                json={"model": modele, "messages": messages, "temperature": 0, "max_tokens": 600},
-                timeout=httpx.Timeout(120, connect=5),
-            )
-            r.raise_for_status()
+            r = _envoyer(url, modele, cle, messages)
             return r.json()["choices"][0]["message"]["content"].strip()
         except (httpx.HTTPError, KeyError, IndexError, ValueError, AttributeError) as e:
             # Le type d'erreur suffit : le détail pourrait contenir la requête.

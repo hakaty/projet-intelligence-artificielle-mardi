@@ -4,6 +4,9 @@
   python -m eval.evaluer --reponses       + réponses du LLM : citations, abstention, temps
   python -m eval.evaluer --reponses --ragas    + fidélité et pertinence (RAGAS, LLM utilisé comme juge)
   --limite 10                             seulement 10 questions, pour un essai rapide
+  --juge-fidelite X --juge-pertinence Y   LLM qui notent, sur la même API (par défaut, celui qui répond)
+  --pause 12                              secondes entre deux questions, si l'API limite les tokens par minute
+  --reprendre                             garde les réponses de data/reponses.json et ne note que ce qui manque
 
 Le corpus doit déjà être indexé (python -m scripts.indexer). Résultats de l'écran Corpus : data/qualite.json.
 """
@@ -19,6 +22,7 @@ from assistant import config, corpus_admin, index, llm, service
 from assistant.decoupage import lire_fichier, taille_fixe
 
 QUESTIONS = Path(__file__).with_name("questions.jsonl")
+STRICTNESS = 2  # questions générées par réponse pour la pertinence (3 par défaut dans RAGAS)
 COLLECTION_A = "eval_approche_a"
 VARIANTES = ("A_taille_fixe", "B1_par_article", "B2_hybride", "B3_hybride_reranker")
 
@@ -86,19 +90,25 @@ def evaluer_recherche(questions: list[dict]) -> dict[str, dict[str, float]]:
     return mesures
 
 
-def evaluer_reponses(questions: list[dict]) -> tuple[dict[str, float], list[dict]]:
-    """Citations exactes : part des réponses dont au moins une source est un article attendu."""
+def repondre(questions: list[dict], pause: float) -> list[dict]:
     lignes = []
     for i, q in enumerate(questions, 1):
         print(f"\rRéponses {i}/{len(questions)}", end="", flush=True)
         debut = time.perf_counter()
         r = service.ask(q["question"], 5)
         lignes.append({**q, **r, "secondes": round(time.perf_counter() - debut, 1)})
+        time.sleep(pause)  # hors de la mesure du temps
     print()
+    return lignes
+
+
+def mesurer_reponses(lignes: list[dict]) -> dict[str, float]:
+    """Citations exactes : part des réponses dont au moins une source est un article attendu."""
     corpus = [l for l in lignes if l["articles"]]
     repondues = [l for l in corpus if l["sources"]]
     hors = [l for l in lignes if not l["articles"]]
-    m = {"temps_median_s": statistics.median(l["secondes"] for l in lignes)}
+    temps = [l["secondes"] for l in lignes if l["sources"]] or [0]  # une abstention n'appelle souvent pas le LLM
+    m = {"temps_moyen_s": statistics.mean(temps), "temps_median_s": statistics.median(temps)}
     if corpus:
         m["taux_de_reponse"] = len(repondues) / len(corpus)
     if repondues:
@@ -106,11 +116,14 @@ def evaluer_reponses(questions: list[dict]) -> tuple[dict[str, float], list[dict
             any(cle(s["document"], s["article"]) in l["articles"] for s in l["sources"]) for l in repondues)
     if hors:
         m["abstention_correcte"] = statistics.mean(not l["sources"] for l in hors)
-    return m, lignes
+        print(f"Abstentions correctes : {sum(not l['sources'] for l in hors)}/{len(hors)}")
+    return m
 
 
-def evaluer_ragas(lignes: list[dict]) -> dict[str, float]:
-    """Fidélité et pertinence des réponses données (les abstentions ne sont pas notées)."""
+def evaluer_ragas(lignes: list[dict], juges: dict[str, str]) -> dict[str, float]:
+    """Fidélité et pertinence des réponses données (les abstentions ne sont pas notées).
+
+    Chaque note est gardée dans data/ragas.json : si la limite de l'API est atteinte, --reprendre continue."""
     from openai import AsyncOpenAI
     from ragas.embeddings.base import BaseRagasEmbedding
     from ragas.llms import llm_factory
@@ -123,32 +136,47 @@ def evaluer_ragas(lignes: list[dict]) -> dict[str, float]:
         async def aembed_text(self, text, **k):
             return self.embed_text(text)
 
-    url, modele, cle_api = llm.fournisseurs()[0]
-    juge = llm_factory(modele, client=AsyncOpenAI(base_url=url, api_key=cle_api), max_tokens=4096)
-    metriques = {"faithfulness": Faithfulness(llm=juge), "relevancy": AnswerRelevancy(llm=juge, embeddings=Bge())}
-    notes: dict[str, list[float]] = {k: [] for k in metriques}
+    chemin = config.DONNEES / "ragas.json"
+    notes = json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else {}
+    cles = {nom: [f"{nom} | {juge} | {l['question']} | {l['answer']}" for l in lignes] for nom, juge in juges.items()}
 
-    async def noter() -> None:
-        for i, l in enumerate(lignes, 1):
-            print(f"\rRAGAS {i}/{len(lignes)}", end="", flush=True)
-            # Texte complet des articles cités, pas seulement l'extrait affiché.
-            contextes = [p["texte"] for p in service.trouver_passages(l["question"], 5)]
+    async def noter(nom: str) -> None:
+        url, _, cle_api = llm.fournisseurs()[0]
+        juge = llm_factory(juges[nom], client=AsyncOpenAI(base_url=url, api_key=cle_api, max_retries=10), max_tokens=4096)
+        metrique = (Faithfulness(llm=juge) if nom == "faithfulness"
+                    else AnswerRelevancy(llm=juge, embeddings=Bge(), strictness=STRICTNESS))
+        echecs = 0
+        for l, c in zip(lignes, cles[nom]):
+            if c in notes:
+                continue
             donnees = {"user_input": l["question"], "response": l["answer"]}
-            for nom, metrique in metriques.items():
-                extra = {"retrieved_contexts": contextes} if nom == "faithfulness" else {}
-                try:
-                    valeur = (await metrique.ascore(**donnees, **extra)).value
-                except Exception as e:  # réponse du juge illisible : question ignorée et comptée
-                    print(f"\n  {nom} non noté ({type(e).__name__}) : {l['question']}")
-                    continue
-                if valeur == valeur:  # RAGAS renvoie NaN s'il n'a rien pu extraire
-                    notes[nom].append(valeur)
+            if nom == "faithfulness":  # texte complet des articles, pas seulement l'extrait affiché
+                donnees["retrieved_contexts"] = [p["texte"] for p in service.trouver_passages(l["question"], 5)]
+            try:
+                valeur = float((await metrique.ascore(**donnees)).value)
+            except Exception as e:  # juge illisible ou limite atteinte : question non notée, et comptée
+                print(f"  {nom} non noté ({type(e).__name__}) : {l['question']}", flush=True)
+                echecs += 1
+                if echecs == 3:
+                    print(f"  {nom} : arrêt après 3 échecs de suite, relancer plus tard avec --reprendre", flush=True)
+                    return
+                continue
+            echecs = 0
+            notes[c] = valeur if valeur == valeur else None  # NaN : RAGAS n'a rien pu extraire
+            chemin.write_text(json.dumps(notes, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"  {nom} {valeur:.2f} : {l['question']}", flush=True)
 
-    asyncio.run(noter())
-    print()
-    for nom, valeurs in notes.items():
-        print(f"{nom} : {len(valeurs)}/{len(lignes)} réponses notées par {modele}")
-    return {k: statistics.mean(v) for k, v in notes.items() if v}
+    async def tout() -> None:
+        await asyncio.gather(*(noter(nom) for nom in juges))
+
+    asyncio.run(tout())
+    mesures = {}
+    for nom in juges:
+        valeurs = [notes[c] for c in cles[nom] if notes.get(c) is not None]
+        print(f"{nom} : {len(valeurs)}/{len(lignes)} réponses notées par {juges[nom]}")
+        if valeurs:
+            mesures |= {nom: statistics.mean(valeurs), f"{nom}_nb_notees": len(valeurs)}
+    return mesures
 
 
 def main() -> None:
@@ -156,6 +184,10 @@ def main() -> None:
     a.add_argument("--reponses", action="store_true")
     a.add_argument("--ragas", action="store_true")
     a.add_argument("--limite", type=int)
+    a.add_argument("--juge-fidelite")
+    a.add_argument("--juge-pertinence")
+    a.add_argument("--pause", type=float, default=1.5)
+    a.add_argument("--reprendre", action="store_true")
     args = a.parse_args()
     if args.ragas and not args.reponses:
         a.error("--ragas demande aussi --reponses")
@@ -164,6 +196,11 @@ def main() -> None:
 
     mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", f"sqlite:///{config.DONNEES / 'mlflow.db'}"))
     mlflow.set_experiment("assistant-rag")
+    # Un seul LLM pour toute la mesure : pas de passage discret à Ollama si l'API échoue.
+    fournisseur = llm.fournisseurs()[0]
+    llm.fournisseurs = lambda: [fournisseur]
+    config.LLM_ESSAIS = 8
+    juges = {"faithfulness": args.juge_fidelite or fournisseur[1], "relevancy": args.juge_pertinence or fournisseur[1]}
     questions = [json.loads(l) for l in QUESTIONS.read_text(encoding="utf-8").splitlines()]
     if args.limite:  # réparties sur tout le fichier, pour garder les trois types de questions
         questions = questions[:: max(1, len(questions) // args.limite)][: args.limite]
@@ -171,11 +208,16 @@ def main() -> None:
     mesures = evaluer_recherche(questions)
     lignes = []
     if args.reponses:
-        m, lignes = evaluer_reponses(questions)
-        mesures[VARIANTES[-1]].update(m)
+        chemin = config.DONNEES / "reponses.json"
+        if args.reprendre and chemin.exists():
+            lignes = json.loads(chemin.read_text(encoding="utf-8"))
+        else:
+            lignes = repondre(questions, args.pause)
+            chemin.write_text(json.dumps(lignes, ensure_ascii=False, indent=1), encoding="utf-8")
+        mesures[VARIANTES[-1]].update(mesurer_reponses(lignes))
         repondues = [l for l in lignes if l["sources"]]
         if args.ragas and repondues:
-            mesures[VARIANTES[-1]].update(evaluer_ragas(repondues))
+            mesures[VARIANTES[-1]].update(evaluer_ragas(repondues, juges))
 
     for v, m in mesures.items():
         with mlflow.start_run(run_name=v):
@@ -185,6 +227,8 @@ def main() -> None:
                 mlflow.log_params({"reranker": config.MODELE_RERANKER, "candidats": config.CANDIDATS,
                                    "seuil": config.SEUIL_ABSTENTION, "llm": llm.fournisseurs()[0][1]})
                 if lignes:
+                    if args.ragas:
+                        mlflow.log_params({f"juge_{nom}": juge for nom, juge in juges.items()})
                     mlflow.log_dict(lignes, "reponses.json")
             mlflow.log_metrics(m)
         print(f"{v:22}", "  ".join(f"{k}={x:.2f}" for k, x in m.items()))
