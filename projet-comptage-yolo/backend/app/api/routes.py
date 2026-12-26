@@ -78,15 +78,40 @@ EXTRA_KEYS = (
     "processing_s",
     "speed_kmh",
 )
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
+ALLOWED_MEDIA = {
+    ".mp4": "video/mp4",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+}
+
+
+def _magic_ok(content: bytes, suffix: str) -> bool:
+    """Vérifie la signature du fichier, au-delà du type MIME déclaré par le client."""
+    if suffix == ".mp4":
+        return len(content) >= 12 and content[4:8] == b"ftyp"
+    if suffix in {".jpg", ".jpeg"}:
+        return content.startswith(b"\xff\xd8\xff")
+    return content.startswith(b"\x89PNG\r\n\x1a\n")
 
 
 def _save_upload(upload: UploadFile, job_id: str) -> str:
-    """Écrit le fichier reçu sur le volume local dans data/media/."""
+    """Valide le type MIME, la signature et la taille (50 Mo), puis écrit sur le volume."""
+    suffix = Path(upload.filename or "").suffix.lower()
+    if ALLOWED_MEDIA.get(suffix) != upload.content_type:
+        raise HTTPException(
+            status_code=422, detail="Formats acceptés : vidéo MP4, image JPG ou PNG"
+        )
+    content = upload.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Fichier trop volumineux (50 Mo maximum)")
+    if not _magic_ok(content, suffix):
+        raise HTTPException(status_code=422, detail="Contenu du fichier invalide")
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
-    suffix = Path(upload.filename or "").suffix or ".bin"
     path = MEDIA_DIR / f"{job_id}{suffix}"
-    path.write_bytes(upload.file.read())
+    path.write_bytes(content)
     return str(path)
 
 
@@ -340,6 +365,8 @@ def rag_transcribe(
     user: UserOut = Depends(current_user),
 ) -> dict[str, str]:
     """Transcription vocale via Mehdi : le fichier temporaire est toujours supprimé."""
+    if not (file.content_type or "").startswith("audio/"):
+        raise HTTPException(status_code=422, detail="Fichier audio attendu")
     content = file.file.read(MAX_AUDIO_BYTES + 1)
     if len(content) > MAX_AUDIO_BYTES:
         raise HTTPException(

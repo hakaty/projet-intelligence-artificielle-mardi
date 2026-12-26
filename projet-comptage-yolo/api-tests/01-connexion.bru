@@ -1,0 +1,29 @@
+meta {
+  name: 01 Connexion
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/token
+  body: form-urlencoded
+  auth: none
+}
+
+body:form-urlencoded {
+  ~username: user@exemple.ma
+  ~password: {{demoPassword}}
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setVar("token", res.getBody().access_token)
+  }
+}
+
+tests {
+  test("Connexion 200 et jeton présent", function () {
+    expect(res.getStatus()).to.equal(200)
+    expect(res.getBody().access_token).to.be.a("string")
+  })
+}

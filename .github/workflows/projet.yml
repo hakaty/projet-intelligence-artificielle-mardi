@@ -25,10 +25,9 @@ jobs:
           cache: pip
           cache-dependency-path: projet-comptage-yolo/backend/requirements.txt
       - run: pip install -r requirements.txt
-      - name: Style (informatif pour l'instant)
+      - name: Style
         run: ruff check app tests
-        continue-on-error: true
-      - run: python -m pytest tests
+      - run: python -m pytest tests --cov=app --cov-report=term-missing
 
   frontend:
     runs-on: ubuntu-latest

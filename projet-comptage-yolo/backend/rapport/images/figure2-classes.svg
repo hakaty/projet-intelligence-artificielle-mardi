@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="960" height="430" fill="#ffffff"/>
+  <text x="24" y="30" font-size="18" font-weight="bold" fill="#0f172a">Figure 2 : Diagramme de classes du backend (entités SQLAlchemy)</text>
+
+  <rect x="30" y="60" width="220" height="170" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+  <rect x="30" y="60" width="220" height="30" fill="#2563eb"/>
+  <text x="140" y="80" text-anchor="middle" font-weight="bold" fill="#ffffff">User (users)</text>
+  <text x="42" y="110">id : int (PK)</text>
+  <text x="42" y="130">email : str(255) unique, idx</text>
+  <text x="42" y="150">hashed_password : str(100)</text>
+  <text x="42" y="170">role : str(20)</text>
+  <text x="42" y="190">active : bool (défaut True)</text>
+  <text x="42" y="210">created_at : datetime</text>
+
+  <rect x="310" y="60" width="220" height="130" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+  <rect x="310" y="60" width="220" height="30" fill="#2563eb"/>
+  <text x="420" y="80" text-anchor="middle" font-weight="bold" fill="#ffffff">MediaFile (media_files)</text>
+  <text x="322" y="110">id : int (PK)</text>
+  <text x="322" y="130">owner_id : FK users.id (idx)</text>
+  <text x="322" y="150">path : str(500)</text>
+  <text x="322" y="170">kind : str(10)</text>
+  <text x="322" y="190">created_at : datetime (idx)</text>
+
+  <rect x="590" y="60" width="330" height="210" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+  <rect x="590" y="60" width="330" height="30" fill="#2563eb"/>
+  <text x="755" y="80" text-anchor="middle" font-weight="bold" fill="#ffffff">CountingJob (counting_jobs)</text>
+  <text x="602" y="110">id : str(36) UUID (PK)</text>
+  <text x="602" y="130">owner_id : FK users.id (idx)</text>
+  <text x="602" y="150">media_id : FK media_files.id (nullable)</text>
+  <text x="602" y="170">status : str(20) (idx)</text>
+  <text x="602" y="190">progress : float</text>
+  <text x="602" y="210">model_version : str(50) | None</text>
+  <text x="602" y="230">error : str(500) | None</text>
+  <text x="602" y="250">created_at, updated_at : datetime (idx)</text>
+
+  <rect x="310" y="260" width="330" height="150" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+  <rect x="310" y="260" width="330" height="30" fill="#16a34a"/>
+  <text x="475" y="280" text-anchor="middle" font-weight="bold" fill="#ffffff">CountResult (count_results)</text>
+  <text x="322" y="310">id : int (PK)</text>
+  <text x="322" y="330">job_id : FK counting_jobs.id (unique)</text>
+  <text x="322" y="350">total : int · by_class, by_direction : str(1000) JSON</text>
+  <text x="322" y="370">extras : str(8000) JSON | None</text>
+  <text x="322" y="390">annotated_path : str(500) | None</text>
+
+  <rect x="30" y="270" width="220" height="70" rx="6" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="140" y="295" text-anchor="middle" font-weight="bold" fill="#713f12">« enum » Role</text>
+  <text x="140" y="320" text-anchor="middle" fill="#713f12">user · admin</text>
+
+  <rect x="30" y="355" width="220" height="70" rx="6" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="140" y="380" text-anchor="middle" font-weight="bold" fill="#713f12">« enum » JobStatus</text>
+  <text x="140" y="405" text-anchor="middle" fill="#713f12">pending · running · done · failed</text>
+
+  <line x1="250" y1="120" x2="305" y2="120" stroke="#334155" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="278" y="110" font-size="11" fill="#334155">1..*</text>
+  <line x1="250" y1="175" x2="590" y2="120" stroke="#334155" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="410" y="225" font-size="11" fill="#334155">lance 1..* (owner_id)</text>
+  <line x1="530" y1="125" x2="590" y2="125" stroke="#334155" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="558" y="115" font-size="11" fill="#334155">0..1</text>
+  <line x1="755" y1="270" x2="475" y2="270" stroke="#334155" stroke-width="2" marker-end="url(#arrow2)"/>
+  <text x="600" y="258" font-size="11" fill="#334155">produit 0..1 (job_id unique)</text>
+</svg>

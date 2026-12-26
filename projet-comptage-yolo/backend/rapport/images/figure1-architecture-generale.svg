@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+  <text x="24" y="30" font-size="18" font-weight="bold" fill="#0f172a">Figure 1 : Architecture générale du système</text>
+
+  <rect x="30" y="60" width="170" height="70" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="115" y="88" text-anchor="middle" font-weight="bold" fill="#0c4a6e">Navigateur</text>
+  <text x="115" y="110" text-anchor="middle" fill="#0c4a6e">React + TypeScript</text>
+
+  <rect x="255" y="60" width="170" height="70" rx="8" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="340" y="88" text-anchor="middle" font-weight="bold" fill="#0c4a6e">nginx (web)</text>
+  <text x="340" y="110" text-anchor="middle" fill="#0c4a6e">interface + proxy /api</text>
+
+  <rect x="480" y="60" width="200" height="70" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="580" y="88" text-anchor="middle" font-weight="bold" fill="#92400e">API FastAPI</text>
+  <text x="580" y="110" text-anchor="middle" fill="#92400e"> sécurité · routes · tâches</text>
+
+  <rect x="30" y="220" width="180" height="70" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="120" y="248" text-anchor="middle" font-weight="bold" fill="#14532d">Module comptage</text>
+  <text x="120" y="270" text-anchor="middle" fill="#14532d">ml/comptage (Hajar)</text>
+
+  <rect x="255" y="220" width="180" height="70" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="345" y="248" text-anchor="middle" font-weight="bold" fill="#14532d">Module RAG</text>
+  <text x="345" y="270" text-anchor="middle" fill="#14532d">rag/assistant (Mehdi)</text>
+
+  <rect x="480" y="220" width="200" height="70" rx="8" fill="#ede9fe" stroke="#7c3aed"/>
+  <text x="580" y="248" text-anchor="middle" font-weight="bold" fill="#4c1d95">integrations.py</text>
+  <text x="580" y="270" text-anchor="middle" fill="#4c1d95">import à la demande · 503</text>
+
+  <rect x="740" y="180" width="190" height="60" rx="8" fill="#f1f5f9" stroke="#475569"/>
+  <text x="835" y="206" text-anchor="middle" font-weight="bold" fill="#0f172a">SQLite</text>
+  <text x="835" y="226" text-anchor="middle" fill="#334155">4 tables (db.py)</text>
+
+  <rect x="740" y="255" width="190" height="60" rx="8" fill="#f1f5f9" stroke="#475569"/>
+  <text x="835" y="281" text-anchor="middle" font-weight="bold" fill="#0f172a">Volume media</text>
+  <text x="835" y="301" text-anchor="middle" fill="#334155">vidéos, annotées, purge</text>
+
+  <rect x="740" y="330" width="190" height="60" rx="8" fill="#f1f5f9" stroke="#475569"/>
+  <text x="835" y="356" text-anchor="middle" font-weight="bold" fill="#0f172a">Qdrant</text>
+  <text x="835" y="376" text-anchor="middle" fill="#334155">index du corpus RAG</text>
+
+  <rect x="480" y="380" width="200" height="60" rx="8" fill="#f1f5f9" stroke="#475569"/>
+  <text x="580" y="406" text-anchor="middle" font-weight="bold" fill="#0f172a">MLflow</text>
+  <text x="580" y="426" text-anchor="middle" fill="#334155">registre · yolo26n.pt</text>
+
+  <line x1="200" y1="95" x2="250" y2="95" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="425" y1="95" x2="475" y2="95" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="580" y1="130" x2="580" y2="215" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="480" y1="255" x2="440" y2="255" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="435" y1="255" x2="215" y2="255" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="680" y1="210" x2="735" y2="210" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="680" y1="285" x2="735" y2="285" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="345" y1="290" x2="345" y2="325" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="345" y1="325" x2="820" y2="325" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="580" y1="330" x2="580" y2="380" stroke="#64748b" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="600" y="360" font-size="12" fill="#64748b">modèle monté en volume</text>
+  <text x="640" y="88" font-size="12" fill="#64748b">JWT</text>
+  <text x="450" y="88" font-size="12" fill="#64748b">/api</text>
+</svg>

@@ -10,6 +10,7 @@ PyJWT==2.8.0
 python-multipart==0.0.34
 SQLAlchemy==2.0.45
 pytest==9.1.1
+pytest-cov==6.0.0
 ruff
 ultralytics==8.4.254
 supervision==0.34.2

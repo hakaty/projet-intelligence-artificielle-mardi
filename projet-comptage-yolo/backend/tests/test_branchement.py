@@ -13,6 +13,8 @@ from app.api.ratelimit import _hits
 from app.api.security import DEMO_PASSWORD
 from app.db import CountResult, SessionLocal, User
 
+FAUX_MP4 = b"\x00\x00\x00\x18ftypmp42"
+
 
 @pytest.fixture
 def client():
@@ -40,7 +42,7 @@ def _fake_video_job(monkeypatch, client, count_video):
     r = client.post(
         "/v1/count/video",
         headers=token(client),
-        files={"file": ("v.mp4", b"0", "video/mp4")},
+        files={"file": ("v.mp4", FAUX_MP4, "video/mp4")},
         data={"line": "[0, 100, 640, 100]", "confidence": "0.5"},
     )
     assert r.status_code == 202, r.text
@@ -149,23 +151,14 @@ def test_transcription_vocale(client, monkeypatch):
 
 
 def test_transcription_module_absent_503(client, monkeypatch):
-    monkeypatch.delitem(sys.modules, "assistant.voice", raising=False)
-    monkeypatch.setattr("builtins.__import__", _import_sans_voice)
+    # None dans sys.modules : l'import du module échoue, même si rag/ est installé.
+    monkeypatch.setitem(sys.modules, "assistant.voice", None)
     r = client.post(
         "/v1/rag/transcribe",
         headers=token(client),
         files={"file": ("note.webm", b"audio", "audio/webm")},
     )
     assert r.status_code == 503, r.text
-
-
-def _import_sans_voice(name, *args, **kwargs):
-    if name.startswith("assistant.voice"):
-        raise ImportError("assistant.voice non livré")
-    return _REAL_IMPORT(name, *args, **kwargs)
-
-
-_REAL_IMPORT = __import__
 
 
 def test_corpus_admin(client, monkeypatch):

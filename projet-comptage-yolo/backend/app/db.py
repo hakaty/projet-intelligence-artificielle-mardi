@@ -102,15 +102,30 @@ class CountResult(Base):
 
 
 def init_db() -> None:
-    """Crée le dossier et les tables si besoin (appelé au démarrage de l'API)."""
+    """Crée le dossier et les tables si besoin (appelé au démarrage de l'API).
+
+    Met aussi à jour une base créée par une version précédente de l'API :
+    create_all() crée les tables manquantes mais n'ajoute jamais de colonne.
+    """
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
-    colonnes = {c["name"] for c in inspect(engine).get_columns("users")}
-    if "active" not in colonnes:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE users ADD COLUMN active BOOLEAN NOT NULL DEFAULT true"))
-            if "disabled" in colonnes:
-                conn.execute(text("UPDATE users SET active = 0 WHERE disabled = 1"))
+    _migrer()
+
+
+def _migrer() -> None:
+    """Ajoute les colonnes récentes et retire `users.disabled` (remplacée par `active`)."""
+    users = {c["name"] for c in inspect(engine).get_columns("users")}
+    resultats = {c["name"] for c in inspect(engine).get_columns("count_results")}
+    with engine.begin() as conn:
+        if "active" not in users:
+            conn.execute(text("ALTER TABLE users ADD COLUMN active BOOLEAN NOT NULL DEFAULT 1"))
+        if "disabled" in users:
+            conn.execute(text("UPDATE users SET active = 0 WHERE disabled = 1"))
+            conn.execute(text("ALTER TABLE users DROP COLUMN disabled"))
+        if "extras" not in resultats:
+            conn.execute(text("ALTER TABLE count_results ADD COLUMN extras VARCHAR(8000)"))
+        if "annotated_path" not in resultats:
+            conn.execute(text("ALTER TABLE count_results ADD COLUMN annotated_path VARCHAR(500)"))
 
 
 def get_db():

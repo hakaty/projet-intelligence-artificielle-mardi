@@ -10,8 +10,15 @@ RUN grep -v '^pytest' rag/requirements.txt > /tmp/rag-req.txt \
 COPY backend/app backend/app
 COPY ml/comptage ml/comptage
 COPY rag/assistant rag/assistant
-RUN mkdir -p /srv/backend/data /srv/ml
+RUN mkdir -p /srv/backend/data /srv/ml \
+ && useradd --create-home --uid 10001 appuser \
+ && chown -R appuser:appuser /srv /home/appuser
 ENV PYTHONPATH=/srv/backend:/srv/ml:/srv/rag \
-    MODELE_LOCAL=/srv/ml/yolo26n.pt
+    MODELE_LOCAL=/srv/ml/yolo26n.pt \
+    HOME=/home/appuser \
+    XDG_CACHE_HOME=/home/appuser/.cache
+USER appuser
 EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
 CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
