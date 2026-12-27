@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { checkProtection } from '@/lib/admin-protections'
 import type { UserOutWithExtras } from '@/api/types'
 
-const admin1: UserOutWithExtras = { id: 1, email: 'a1@x.ma', role: 'admin' }
-const admin2: UserOutWithExtras = { id: 2, email: 'a2@x.ma', role: 'admin' }
-const user1: UserOutWithExtras = { id: 3, email: 'u1@x.ma', role: 'user' }
+const admin1: UserOutWithExtras = { id: 1, email: 'a1@x.ma', role: 'admin', active: true }
+const admin2: UserOutWithExtras = { id: 2, email: 'a2@x.ma', role: 'admin', active: true }
+const user1: UserOutWithExtras = { id: 3, email: 'u1@x.ma', role: 'user', active: true }
 
 describe('checkProtection', () => {
   it('bloque la suppression de son propre compte', () => {

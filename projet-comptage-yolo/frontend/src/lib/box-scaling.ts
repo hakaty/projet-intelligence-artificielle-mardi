@@ -16,3 +16,29 @@ export function scaleBoxToPercent(box: DetectionBox, naturalWidth: number, natur
     height: ((box.y2 - box.y1) / naturalHeight) * 100,
   }
 }
+
+/**
+ * Rectangle réellement occupé par une image en `object-fit: contain` à l'intérieur de son
+ * conteneur, en pourcentages du conteneur. Sert à placer l'overlay des boîtes exactement sur
+ * l'image (sinon les bandes vides laissées par `object-contain` sur une image en hauteur ou en
+ * largeur décalent les boîtes).
+ */
+export function computeContainRect(
+  containerWidth: number,
+  containerHeight: number,
+  naturalWidth: number,
+  naturalHeight: number,
+): BoxPercent {
+  if (containerWidth <= 0 || containerHeight <= 0 || naturalWidth <= 0 || naturalHeight <= 0) {
+    return { left: 0, top: 0, width: 100, height: 100 }
+  }
+  const scale = Math.min(containerWidth / naturalWidth, containerHeight / naturalHeight)
+  const displayedWidth = naturalWidth * scale
+  const displayedHeight = naturalHeight * scale
+  return {
+    left: ((containerWidth - displayedWidth) / 2 / containerWidth) * 100,
+    top: ((containerHeight - displayedHeight) / 2 / containerHeight) * 100,
+    width: (displayedWidth / containerWidth) * 100,
+    height: (displayedHeight / containerHeight) * 100,
+  }
+}

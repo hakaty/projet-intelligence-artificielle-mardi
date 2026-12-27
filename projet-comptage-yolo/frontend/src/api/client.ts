@@ -22,6 +22,12 @@ export function isServiceUnavailable(error: unknown): boolean {
   return false
 }
 
+/** Message lisible pour un `ApiError` (409 « propre compte », « dernier admin », etc.), sinon `null`. */
+export function apiErrorMessage(error: unknown): string | null {
+  if (error instanceof ApiError) return error.message
+  return null
+}
+
 export const api = axios.create({ baseURL: '/api' })
 
 api.interceptors.request.use((config) => {

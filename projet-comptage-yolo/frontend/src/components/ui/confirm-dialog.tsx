@@ -12,6 +12,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirmer',
   destructive = false,
   pending = false,
+  errorMessage,
 }: {
   open: boolean
   onClose: () => void
@@ -21,6 +22,8 @@ export function ConfirmDialog({
   confirmLabel?: string
   destructive?: boolean
   pending?: boolean
+  /** Message d'erreur de l'API (ex. 409 « dernier administrateur ») affiché dans la fenêtre. */
+  errorMessage?: string | null
 }) {
   return (
     <Dialog open={open} onClose={onClose} labelledBy="confirm-dialog-title">
@@ -28,6 +31,15 @@ export function ConfirmDialog({
         {title}
       </h2>
       <p className="m-0 text-[13px] leading-5 text-mut">{description}</p>
+      {errorMessage && (
+        <p
+          role="alert"
+          className="m-0 rounded-control px-3.5 py-3 text-[13px] leading-5"
+          style={{ background: 'var(--kos)', color: 'var(--ko)' }}
+        >
+          {errorMessage}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           Annuler

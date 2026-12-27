@@ -1,9 +1,10 @@
-import { Check, FileText, RefreshCw, Trash2, UploadCloud } from 'lucide-react'
+import { AlertTriangle, Check, FileText, RefreshCw, Trash2, UploadCloud } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { useAddRagDocument, useDeleteRagDocument, useRagDocuments, useReindexAllDocuments } from '@/api/admin'
+import { useAddRagDocument, useDeleteRagDocument, useRagDocuments, useRagStatus, useReindexAllDocuments } from '@/api/admin'
+import { apiErrorMessage } from '@/api/client'
 import { mocksForced } from '@/api/mock'
-import type { DocumentStatus, RagDocumentOut } from '@/api/types'
+import type { DocumentStatus, RagDocumentOut, RagStatusOut, ReindexStep } from '@/api/types'
 import { SummaryTile } from '@/components/historique/summary-tile'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { withMidDots } from '@/lib/text'
 
 const REINDEX_STEPS = ['Extraction PyMuPDF', 'Découpage par article', 'Encodage BGE-M3', 'Index Qdrant']
+/** Étapes de `corpus_admin.status().step`, dans l'ordre de REINDEX_STEPS. */
+const STEP_KEYS: ReindexStep[] = ['extraction', 'chunking', 'encoding', 'indexing']
 const REINDEX_DURATION_MS = 2000
 
 interface QualityMetric {
@@ -21,22 +24,14 @@ interface QualityMetric {
   value: number | null
 }
 
-/** RAGAS : `—` tant qu'aucune route ne fournit ces mesures en usage réel (voir
- * `docs/integration-front.md`) ; valeurs de la maquette seulement en mode mock. */
-function qualityMetrics(): QualityMetric[] {
-  if (!mocksForced()) {
-    return [
-      { label: 'Recall@5', value: null },
-      { label: 'MRR', value: null },
-      { label: 'Fidélité', value: null },
-      { label: 'Pertinence', value: null },
-    ]
-  }
+/** RAGAS : valeurs de `GET /v1/rag/status` (`quality`) ; `—` si absentes ou route indisponible. */
+function qualityMetrics(status: RagStatusOut | undefined): QualityMetric[] {
+  const quality = status?.quality
   return [
-    { label: 'Recall@5', value: 0.86 },
-    { label: 'MRR', value: 0.74 },
-    { label: 'Fidélité', value: 0.91 },
-    { label: 'Pertinence', value: 0.88 },
+    { label: 'Recall@5', value: quality?.recall_at_5 ?? null },
+    { label: 'MRR', value: quality?.mrr ?? null },
+    { label: 'Fidélité', value: quality?.faithfulness ?? null },
+    { label: 'Pertinence', value: quality?.relevancy ?? null },
   ]
 }
 
@@ -57,39 +52,57 @@ const STATUS_STYLE: Record<DocumentStatus, { background: string; color: string }
 const MAX_SIZE_MB = 20
 
 function formatDate(iso: string): string {
+  if (!iso || Number.isNaN(Date.parse(iso))) return '—'
   return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso))
 }
 
 export function AdminCorpusPage() {
-  const { data, isLoading } = useRagDocuments()
+  const { data, isLoading, isError, error, refetch } = useRagDocuments()
+  const { data: ragStatus } = useRagStatus()
   const addMutation = useAddRagDocument()
   const deleteMutation = useDeleteRagDocument()
   const reindexMutation = useReindexAllDocuments()
   const [deleteTarget, setDeleteTarget] = useState<RagDocumentOut | null>(null)
   const [rejectedMessage, setRejectedMessage] = useState<string | null>(null)
-  const [reindexPercent, setReindexPercent] = useState(100)
+  const [mockPercent, setMockPercent] = useState(100)
 
   const docs = data ?? []
   const indexedCount = docs.filter((d) => d.status === 'indexe').length
   const totalPassages = docs.reduce((sum, d) => sum + (d.passages ?? 0), 0)
-  const reindexing = docs.some((d) => d.status === 'en_cours')
+  // Mocks : avancement simulé d'après les documents. Réel : GET /v1/rag/status.
+  const mocked = mocksForced()
+  const mockReindexing = mocked && docs.some((d) => d.status === 'en_cours')
+  const reindexing = mocked ? mockReindexing : ragStatus?.state === 'running'
 
   useEffect(() => {
-    if (!reindexing) {
-      setReindexPercent(100)
+    if (!mockReindexing) {
+      setMockPercent(100)
       return
     }
-    setReindexPercent(0)
+    setMockPercent(0)
     const start = Date.now()
     const id = window.setInterval(() => {
-      setReindexPercent(Math.min(99, Math.round(((Date.now() - start) / REINDEX_DURATION_MS) * 100)))
+      setMockPercent(Math.min(99, Math.round(((Date.now() - start) / REINDEX_DURATION_MS) * 100)))
     }, 100)
     return () => window.clearInterval(id)
-  }, [reindexing])
+  }, [mockReindexing])
 
-  const stepIndex = Math.min(REINDEX_STEPS.length - 1, Math.floor((reindexPercent / 100) * REINDEX_STEPS.length))
-  const processedPassages = reindexing ? Math.round((totalPassages * reindexPercent) / 100) : totalPassages
-  const metrics = qualityMetrics()
+  const realProcessed = ragStatus?.processed ?? 0
+  const realTotal = ragStatus?.total ?? 0
+  const reindexPercent = mocked ? mockPercent : realTotal > 0 ? Math.min(100, (realProcessed / realTotal) * 100) : 0
+  const stepIndex = mocked
+    ? Math.min(REINDEX_STEPS.length - 1, Math.floor((mockPercent / 100) * REINDEX_STEPS.length))
+    : Math.max(0, STEP_KEYS.indexOf(ragStatus?.step ?? 'extraction'))
+  const shownTotal = reindexing && !mocked ? realTotal : totalPassages
+  const processedPassages = !reindexing
+    ? totalPassages
+    : mocked
+      ? Math.round((totalPassages * mockPercent) / 100)
+      : realProcessed
+  const reindexError = reindexing ? null : (ragStatus?.error ?? null)
+  const corpusVersion = ragStatus?.corpus_version ?? null
+  const threshold = ragStatus?.quality?.abstention_threshold
+  const metrics = qualityMetrics(ragStatus)
 
   const { getRootProps, getInputProps, open, isDragActive } = useDropzone({
     noClick: true,
@@ -126,6 +139,20 @@ export function AdminCorpusPage() {
     )
   }
 
+  if (isError && !data) {
+    return (
+      <>
+        <PageHeader breadcrumb="Administration / Assistant RAG" title="Corpus réglementaire" />
+        <EmptyState
+          icon={AlertTriangle}
+          title="Corpus indisponible"
+          description={apiErrorMessage(error) ?? 'Impossible de charger les documents.'}
+          action={<Button onClick={() => void refetch()}>Réessayer</Button>}
+        />
+      </>
+    )
+  }
+
   return (
     <>
       <PageHeader
@@ -140,10 +167,10 @@ export function AdminCorpusPage() {
             <Button
               type="button"
               onClick={() => reindexMutation.mutate()}
-              disabled={reindexMutation.isPending}
+              disabled={reindexMutation.isPending || reindexing}
             >
               <RefreshCw aria-hidden="true" size={18} />
-              {reindexMutation.isPending ? 'Réindexation…' : "Relancer l'indexation"}
+              {reindexMutation.isPending || (reindexing && !mocked) ? 'Réindexation…' : "Relancer l'indexation"}
             </Button>
           </>
         }
@@ -152,7 +179,7 @@ export function AdminCorpusPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <SummaryTile icon={FileText} label="Documents" value={docs.length} subtitle={`${indexedCount} indexés`} />
         <SummaryTile icon={FileText} label="Passages" value={totalPassages.toLocaleString('fr-FR')} subtitle="un par article" />
-        <SummaryTile icon={FileText} label="Version du corpus" value="v4" subtitle="suivie par DVC" />
+        <SummaryTile icon={FileText} label="Version du corpus" value={corpusVersion} subtitle="suivie par DVC" />
         <SummaryTile icon={FileText} label="Format accepté" value={`${MAX_SIZE_MB} Mo`} subtitle="PDF, Markdown, texte" />
       </div>
 
@@ -166,15 +193,17 @@ export function AdminCorpusPage() {
                 style={
                   reindexing
                     ? { background: 'var(--runs)', color: 'var(--run)' }
-                    : { background: 'var(--oks)', color: 'var(--ok)' }
+                    : reindexError
+                      ? { background: 'var(--kos)', color: 'var(--ko)' }
+                      : { background: 'var(--oks)', color: 'var(--ok)' }
                 }
               >
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                {reindexing ? 'En cours' : 'Terminée'}
+                {reindexing ? 'En cours' : reindexError ? 'Échec' : 'Terminée'}
               </span>
             </span>
             <span className="font-mono text-[13px] text-mut">
-              {processedPassages.toLocaleString('fr-FR')} / {totalPassages.toLocaleString('fr-FR')} passages
+              {processedPassages.toLocaleString('fr-FR')} / {shownTotal.toLocaleString('fr-FR')} passages
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-s2">
@@ -188,6 +217,11 @@ export function AdminCorpusPage() {
               }}
             />
           </div>
+          {reindexError && (
+            <p role="alert" className="m-0 text-[13px] leading-5" style={{ color: 'var(--ko)' }}>
+              Dernière réindexation interrompue : {reindexError}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {REINDEX_STEPS.map((label, index) => {
               const state = !reindexing ? 'done' : index < stepIndex ? 'done' : index === stepIndex ? 'active' : 'todo'
@@ -229,7 +263,7 @@ export function AdminCorpusPage() {
         <section aria-label="Qualité de l'assistant" className="flex flex-col gap-3 rounded-card border border-ln bg-s1 p-6 shadow-sm">
           <div className="flex flex-col gap-0.5">
             <h2 className="m-0 text-xl font-semibold text-ink">Qualité mesurée</h2>
-            <span className="text-xs text-mut">{withMidDots('RAGAS · 50 questions de référence · corpus v4')}</span>
+            <span className="text-xs text-mut">{withMidDots(`RAGAS · 50 questions de référence${corpusVersion ? ` · corpus ${corpusVersion}` : ''}`)}</span>
           </div>
           {metrics.map((metric) => (
             <div key={metric.label} className="grid grid-cols-[100px_1fr_44px] items-center gap-3 text-[13px]">
@@ -243,8 +277,8 @@ export function AdminCorpusPage() {
             </div>
           ))}
           <span className="text-xs text-mut">
-            Seuil d'abstention : {mocksForced() ? '0,35' : '—'}
-            <Sep /> abstentions correctes {mocksForced() ? '9/10' : '—'}
+            Seuil d'abstention : {threshold != null ? threshold.toLocaleString('fr-FR') : '—'}
+            <Sep /> abstentions correctes {mocked ? '9/10' : '—'}
           </span>
         </section>
       </div>
@@ -267,6 +301,14 @@ export function AdminCorpusPage() {
         {rejectedMessage && (
           <div role="alert" className="flex items-center gap-2 border-b border-ln px-5 py-3 text-[13px]" style={{ color: 'var(--ko)' }}>
             {withMidDots(rejectedMessage)}
+          </div>
+        )}
+
+        {(reindexMutation.isError || addMutation.isError) && (
+          <div role="alert" className="flex items-center gap-2 border-b border-ln px-5 py-3 text-[13px]" style={{ color: 'var(--ko)' }}>
+            {apiErrorMessage(reindexMutation.error) ??
+              apiErrorMessage(addMutation.error) ??
+              'Action impossible sur le corpus.'}
           </div>
         )}
 
@@ -328,7 +370,10 @@ export function AdminCorpusPage() {
                     <button
                       type="button"
                       aria-label={`Supprimer ${doc.title}`}
-                      onClick={() => setDeleteTarget(doc)}
+                      onClick={() => {
+                        deleteMutation.reset()
+                        setDeleteTarget(doc)
+                      }}
                       className="flex size-10 items-center justify-center rounded-control text-mut hover:bg-s2 hover:text-ko"
                     >
                       <Trash2 aria-hidden="true" size={16} />
@@ -358,6 +403,9 @@ export function AdminCorpusPage() {
         confirmLabel="Supprimer"
         destructive
         pending={deleteMutation.isPending}
+        errorMessage={
+          deleteMutation.isError ? (apiErrorMessage(deleteMutation.error) ?? 'Suppression impossible.') : null
+        }
       />
     </>
   )

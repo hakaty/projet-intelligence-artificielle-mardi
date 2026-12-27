@@ -51,9 +51,27 @@ describe('production (VITE_USE_MOCKS≠"true") : plus de secours caché vers le 
     render(<MockStatusProbe onChange={(value) => (mockActive = value)} />)
     renderCameras()
 
-    expect(await screen.findByText('Caméras indisponibles')).toBeInTheDocument()
+    expect(await screen.findByText('Service de caméras 511NY indisponible')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Le service de caméras 511NY est momentanément indisponible. Vous pouvez analyser une vidéo ou une image.',
+      ),
+    ).toBeInTheDocument()
     // Les caméras simulées (I-495, NY-25A) ne doivent jamais apparaître hors mode mock.
     expect(screen.queryByText(/I-495/)).not.toBeInTheDocument()
     expect(mockActive).toBe(false)
+  })
+
+  it('une erreur qui n’est pas un 503 (ex. 500) sur /v1/cameras affiche le message générique avec « Réessayer »', async () => {
+    vi.spyOn(api, 'get').mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { detail: 'erreur interne' } },
+      message: 'Request failed with status code 500',
+    })
+
+    renderCameras()
+
+    expect(await screen.findByText('Caméras indisponibles')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument()
   })
 })

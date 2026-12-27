@@ -11,6 +11,15 @@ if (!('ResizeObserver' in window)) {
   window.ResizeObserver = ResizeObserverStub
 }
 
+// jsdom n'implémente pas URL.createObjectURL/revokeObjectURL ; nécessaire pour les
+// téléchargements (lib/download.ts) et la vidéo annotée (lib/use-annotated-video.ts).
+if (!URL.createObjectURL) {
+  URL.createObjectURL = () => 'blob:mock-url'
+}
+if (!URL.revokeObjectURL) {
+  URL.revokeObjectURL = () => {}
+}
+
 // jsdom n'implémente pas matchMedia ; nécessaire pour ThemeProvider (prefers-color-scheme).
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>

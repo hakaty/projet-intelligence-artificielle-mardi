@@ -16,19 +16,40 @@ export interface UserOut {
   id: number
   email: string
   role: Role
+  active: boolean
 }
 
 /**
- * Champs qui n'existent pas encore dans `UserOut` (contrat Malak) mais proposés dans
- * `docs/integration-front.md` : nom affiché, statut actif/inactif, dates. Tous
- * optionnels — un champ absent est affiché « — », jamais inventé.
+ * Champs qui n'existent pas dans `UserOut` (pas de « nom complet » dans l'API) mais
+ * proposés dans `docs/integration-front.md` : nom affiché, dates. Tous optionnels — un
+ * champ absent est affiché « — », jamais inventé. `name` n'est jamais envoyé à l'API.
  */
 export interface UserOutExtras {
   name?: string
-  active?: boolean
   created_at?: string
   last_login_at?: string
   analyses_count?: number
+}
+
+export type ReindexStep = 'extraction' | 'chunking' | 'encoding' | 'indexing'
+
+/** `GET /v1/rag/status` : `corpus_admin.status()` + `quality: corpus_admin.quality()` (Mehdi). */
+export interface RagStatusOut {
+  state: 'idle' | 'running'
+  processed?: number
+  total?: number
+  step?: ReindexStep | null
+  /** Erreur de la dernière réindexation (tâche de fond). */
+  error?: string | null
+  corpus_version?: string | null
+  last_indexed_at?: string | null
+  quality?: {
+    recall_at_5?: number | null
+    mrr?: number | null
+    faithfulness?: number | null
+    relevancy?: number | null
+    abstention_threshold?: number | null
+  }
 }
 
 export type UserOutWithExtras = UserOut & UserOutExtras
@@ -184,12 +205,10 @@ export interface SourceOutExtras {
 export type RagAskOutWithExtras = RagAskOut & RagAskOutExtras
 export type SourceOutWithExtras = SourceOut & SourceOutExtras
 
-/**
- * `POST /v1/rag/transcribe` : route proposée à Mehdi (voir `docs/integration-front.md`),
- * absente du backend aujourd'hui (404 tant qu'elle n'existe pas).
- */
+/** `POST /v1/rag/transcribe` (réel) : multipart `{file}` → `{text, language}`. */
 export interface RagTranscribeOut {
   text: string
+  language?: string
 }
 
 export interface CameraOut {

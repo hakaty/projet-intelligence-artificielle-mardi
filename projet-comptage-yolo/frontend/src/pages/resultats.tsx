@@ -14,10 +14,11 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { RoadScene } from '@/components/ui/road-scene'
 import { Sep } from '@/components/ui/sep'
 import { classColorVar, classLabel, toVehicleClass } from '@/lib/classes'
-import { baseExportName, downloadText } from '@/lib/download'
+import { baseExportName, downloadBlob, downloadText } from '@/lib/download'
 import { resolveJobDisplayMeta } from '@/lib/job-display-meta'
 import { buildResultCsv } from '@/lib/result-csv'
 import { percentOf } from '@/lib/result-math'
+import { useAnnotatedVideo } from '@/lib/use-annotated-video'
 
 type DirectionFilter = 'both' | 'in' | 'out'
 
@@ -51,6 +52,7 @@ export function ResultatsPage() {
   const extras = useMemo(() => (job?.result ? parseResultExtras(job.result) : {}), [job?.result])
   const jobExtras = useMemo(() => (job ? parseJobExtras(job) : {}), [job])
   const meta = useMemo(() => (jobId ? resolveJobDisplayMeta(jobId, jobExtras) : null), [jobId, jobExtras])
+  const video = useAnnotatedVideo(extras.annotated_video_url)
 
   if (isError || (job?.status === 'done' && !job.result)) {
     return (
@@ -236,13 +238,29 @@ export function ResultatsPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
         <section aria-label="Vidéo annotée" className="overflow-hidden rounded-card border border-ln bg-s1 shadow-sm">
-          {extras.annotated_video_url ? (
-            <video controls className="aspect-video w-full bg-black" src={extras.annotated_video_url} />
+          {video.status === 'ready' ? (
+            <div className="flex flex-col gap-0">
+              <video controls className="aspect-video w-full bg-black" src={video.blobUrl} />
+              <div className="flex justify-end p-3">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    video.blob
+                      ? downloadBlob(`${baseExportName(meta!.fileName)}_annotee.mp4`, video.blob)
+                      : window.open(video.blobUrl, '_blank', 'noopener')
+                  }
+                >
+                  <Download aria-hidden="true" size={16} />
+                  Télécharger la vidéo annotée
+                </Button>
+              </div>
+            </div>
           ) : (
             <div className="relative flex aspect-video flex-col items-center justify-center gap-2 bg-[#070a10] text-white/70">
               <RoadScene withLane />
               <span className="relative z-10 rounded-full bg-[#070a10d9] px-3 py-1 text-[13px]">
-                Vidéo annotée bientôt disponible
+                {video.status === 'loading' ? 'Chargement de la vidéo annotée…' : 'Vidéo annotée bientôt disponible'}
               </span>
             </div>
           )}

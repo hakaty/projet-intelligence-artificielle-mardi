@@ -68,3 +68,34 @@ test('image : téléchargement de l’image annotée', async ({ page }) => {
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/\.png$/)
 })
+
+test('image en hauteur : les boîtes restent sur le rectangle réel de l’image (object-contain)', async ({ page }) => {
+  await login(page)
+  await page.getByLabel('Déposer un fichier').setInputFiles(path.join(fixturesDir, 'trafic-portrait.png'))
+  await page.getByRole('button', { name: /Continuer : analyser l.image/ }).click()
+  await expect(page).toHaveURL(/\/resultats\/image\/[^/]+$/)
+
+  const container = page.locator('[aria-label="Image annotée"] > div').first()
+  const overlay = page.getByTestId('image-overlay')
+  await expect(overlay).toBeVisible()
+
+  const containerBox = await container.boundingBox()
+  const overlayBox = await overlay.boundingBox()
+  if (!containerBox || !overlayBox) throw new Error('Rectangles introuvables')
+
+  // Image portrait (360×640) dans un conteneur 16:9 : pillarbox horizontal, l'overlay (et
+  // donc les boîtes) doit occuper toute la hauteur mais une largeur bien plus petite, centrée.
+  expect(overlayBox.height).toBeCloseTo(containerBox.height, 0)
+  expect(overlayBox.width).toBeLessThan(containerBox.width * 0.8)
+  const leftMargin = overlayBox.x - containerBox.x
+  const rightMargin = containerBox.x + containerBox.width - (overlayBox.x + overlayBox.width)
+  expect(Math.abs(leftMargin - rightMargin)).toBeLessThan(2)
+
+  // Une des boîtes de détection doit rester à l'intérieur du rectangle de l'image (pas
+  // dans les bandes vides latérales), preuve que le positionnement suit l'image réelle.
+  const firstBoxButton = page.locator('button[aria-label]').filter({ hasText: /\d\.\d{2}/ }).first()
+  const detectionBox = await firstBoxButton.boundingBox()
+  if (!detectionBox) throw new Error('Boîte de détection introuvable')
+  expect(detectionBox.x).toBeGreaterThanOrEqual(overlayBox.x - 1)
+  expect(detectionBox.x + detectionBox.width).toBeLessThanOrEqual(overlayBox.x + overlayBox.width + 1)
+})
