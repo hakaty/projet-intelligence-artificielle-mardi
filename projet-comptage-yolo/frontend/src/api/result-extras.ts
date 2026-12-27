@@ -26,8 +26,14 @@ const countOutExtrasSchema = z
   .partial()
   .passthrough()
 
-/** Extrait les extras connus d'un résultat brut ; renvoie {} si rien n'est exploitable. */
+/**
+ * Extrait les extras connus d'un résultat brut ; renvoie {} si rien n'est exploitable.
+ * L'API envoie `null` pour un champ non calculé (ex. `speed_kmh` sans calibration) : ces
+ * champs sont retirés avant la validation, sinon un seul `null` ferait perdre tous les autres.
+ */
 export function parseResultExtras(raw: unknown): CountOutExtras {
-  const parsed = countOutExtrasSchema.safeParse(raw)
+  if (!raw || typeof raw !== 'object') return {}
+  const present = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== null))
+  const parsed = countOutExtrasSchema.safeParse(present)
   return parsed.success ? parsed.data : {}
 }

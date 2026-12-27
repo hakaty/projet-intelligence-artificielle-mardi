@@ -79,3 +79,20 @@ describe('parseResultExtras', () => {
     expect(extras.duration_s).toBe(2.4)
   })
 })
+
+it('réponse réelle de l’API : `speed_kmh: null` ne fait pas perdre les autres champs', () => {
+  const extras = parseResultExtras({
+    total: 0,
+    by_class: { car: 0 },
+    by_direction: { in: 0, out: 0 },
+    by_class_direction: { car: { in: 0, out: 0 } },
+    passages: [],
+    duration_s: 2.4,
+    processing_s: 2.68,
+    speed_kmh: null,
+    annotated_video_url: '/v1/jobs/job-1/video',
+  })
+  expect(extras.annotated_video_url).toBe('/v1/jobs/job-1/video')
+  expect(extras.duration_s).toBe(2.4)
+  expect(extras.speed_kmh).toBeUndefined()
+})

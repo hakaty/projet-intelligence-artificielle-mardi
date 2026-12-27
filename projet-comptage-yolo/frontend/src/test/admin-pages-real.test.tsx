@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '@/api/client'
 import { AdminComptesPage } from '@/pages/admin-comptes'
 import { AdminCorpusPage } from '@/pages/admin-corpus'
+import { AdminSupervisionPage } from '@/pages/admin-supervision'
+import { AssistantPage } from '@/pages/assistant'
 import { ThemeProvider } from '@/lib/theme'
 import type { ReactNode } from 'react'
 
@@ -117,5 +119,26 @@ describe('AdminComptesPage — erreurs réelles', () => {
     vi.spyOn(api, 'get').mockRejectedValue(new ApiError('erreur interne', 500))
     renderPage(<AdminComptesPage />)
     expect(await screen.findByText('Comptes indisponibles')).toBeInTheDocument()
+  })
+})
+
+describe('aucune donnée de la maquette hors mocks', () => {
+  it('Supervision : pas de faux journaux d’erreurs', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+      data: url === '/health' ? { status: 'ok', version: '0.1.0' } : { jobs: [] },
+    }))
+    renderPage(<AdminSupervisionPage />)
+    expect(await screen.findByText("Journaux pas encore fournis par l'API.")).toBeInTheDocument()
+    expect(screen.queryByText(/vidéo corrompue/)).not.toBeInTheDocument()
+  })
+
+  it('Assistant : LLM absent (503) → indisponible, sans corpus inventé', async () => {
+    vi.spyOn(api, 'post').mockRejectedValue(new ApiError('Service indisponible : Aucun LLM disponible', 503))
+    const user = userEvent.setup()
+    renderPage(<AssistantPage />)
+    expect(screen.queryByText(/passages indexés/)).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Votre question'), 'Priorité au rond-point ?')
+    await user.click(screen.getByLabelText('Envoyer'))
+    expect(await screen.findByText(/momentanément indisponible/)).toBeInTheDocument()
   })
 })
