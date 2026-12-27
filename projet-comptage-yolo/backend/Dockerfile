@@ -2,6 +2,10 @@
 #   docker build -f backend/Dockerfile -t comptage-api .
 FROM python:3.11-slim
 WORKDIR /srv
+# Bibliothèques système chargées par OpenCV (absentes de l'image slim)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libxcb1 \
+ && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY rag/requirements.txt rag/requirements.txt
@@ -9,6 +13,7 @@ RUN grep -v '^pytest' rag/requirements.txt > /tmp/rag-req.txt \
  && pip install --no-cache-dir -r /tmp/rag-req.txt
 COPY backend/app backend/app
 COPY ml/comptage ml/comptage
+COPY ml/config ml/config
 COPY rag/assistant rag/assistant
 RUN mkdir -p /srv/backend/data /srv/ml \
  && useradd --create-home --uid 10001 appuser \
