@@ -37,16 +37,16 @@ export function useAskRag() {
 }
 
 export class TranscribeUnavailableError extends Error {
-  constructor() {
-    super('Dictée bientôt disponible : tapez votre question')
+  constructor(message = 'Dictée indisponible') {
+    super(message)
     this.name = 'TranscribeUnavailableError'
   }
 }
 
 /**
- * POST /v1/rag/transcribe : route proposée à Mehdi, absente du backend aujourd'hui.
- * En mode mock (dev), renvoie une transcription d'exemple ; sinon, une route manquante
- * (404) ou indisponible (503 / réseau) affiche « Dictée bientôt disponible ».
+ * POST /v1/rag/transcribe (réel) : multipart `{file}` → `{text, language}`.
+ * 422 (fichier invalide) → « Audio illisible, réessayez » ; 413 (> 5 Mo) →
+ * « Enregistrement trop long » ; 503 (module absent) ou 404 → « Dictée indisponible ».
  */
 export async function transcribeAudio(blob: Blob): Promise<RagTranscribeOut> {
   if (mocksForced()) {
@@ -58,15 +58,13 @@ export async function transcribeAudio(blob: Blob): Promise<RagTranscribeOut> {
   try {
     const form = new FormData()
     form.append('file', blob, 'question.webm')
-    const { data } = await api.post<RagTranscribeOut>('/v1/rag/transcribe', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    const { data } = await api.post<RagTranscribeOut>('/v1/rag/transcribe', form)
     return data
   } catch (error) {
     const status = error instanceof ApiError ? error.status : undefined
-    if (status === 404 || isServiceUnavailable(error)) {
-      throw new TranscribeUnavailableError()
-    }
+    if (status === 422) throw new TranscribeUnavailableError('Audio illisible, réessayez')
+    if (status === 413) throw new TranscribeUnavailableError('Enregistrement trop long')
+    if (status === 404 || isServiceUnavailable(error)) throw new TranscribeUnavailableError('Dictée indisponible')
     throw error
   }
 }

@@ -1,5 +1,5 @@
 import { Download, FileJson, ImageOff, Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useImageResult } from '@/api/image-result-cache'
 import { PageHeader } from '@/components/layout/page-header'
@@ -8,16 +8,29 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { classColorVar, classLabel, classLabelSingular, toVehicleClass } from '@/lib/classes'
 import { baseExportName, downloadBlob, downloadText } from '@/lib/download'
 import { renderAnnotatedImage } from '@/lib/annotate-image'
-import { scaleBoxToPercent } from '@/lib/box-scaling'
+import { computeContainRect, scaleBoxToPercent } from '@/lib/box-scaling'
 
 export function ResultatImagePage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const entry = useImageResult(id)
   const imageRef = useRef<HTMLImageElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [exporting, setExporting] = useState(false)
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    const observer = new ResizeObserver((entries) => {
+      const { width, height } = entries[0].contentRect
+      setContainerSize({ width, height })
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [])
 
   if (!entry) {
     return (
@@ -96,7 +109,7 @@ export function ResultatImagePage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
         <section aria-label="Image annotée" className="flex flex-col gap-3">
-          <div className="relative aspect-video overflow-hidden rounded-card bg-[#070a10] shadow-md">
+          <div ref={containerRef} className="relative aspect-video overflow-hidden rounded-card bg-[#070a10] shadow-md">
             {imageUrl ? (
               <>
                 <img
@@ -112,41 +125,65 @@ export function ResultatImagePage() {
                   }
                   crossOrigin="anonymous"
                 />
-                {naturalSize &&
-                  result.boxes.map((box, index) => {
-                    const vehicleClass = toVehicleClass(box.label)
-                    const colorVar = vehicleClass ? classColorVar(vehicleClass) : '--lane'
-                    const isSelected = selected === index
-                    const { left, top, width, height } = scaleBoxToPercent(box, naturalSize.width, naturalSize.height)
-                    return (
-                      <button
-                        key={index}
-                        type="button"
-                        aria-label={`${classLabelSingular(box.label)} ${box.confidence.toFixed(2)}`}
-                        onClick={() => setSelected(isSelected ? null : index)}
-                        className="absolute cursor-pointer rounded-xs border-2"
-                        style={{
-                          left: `${left}%`,
-                          top: `${top}%`,
-                          width: `${width}%`,
-                          height: `${height}%`,
-                          borderColor: `var(${colorVar})`,
-                          backgroundColor: `color-mix(in srgb, var(${colorVar}) ${isSelected ? 24 : 12}%, transparent)`,
-                          boxShadow: isSelected ? '0 0 0 4px rgba(255,255,255,0.25)' : undefined,
-                        }}
-                      >
-                        <span
-                          className="absolute bottom-full left-0 mb-0.5 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap"
-                          // --s0 (fond de page) donne toujours un contraste suffisant ici : les
-                          // couleurs de classe (--car/--moto/--bus/--truck) sont foncées en jour
-                          // et claires en nuit, --s0 varie exactement à l'inverse.
-                          style={{ backgroundColor: `var(${colorVar})`, color: 'var(--s0)' }}
+                {naturalSize && containerSize && (
+                  <div
+                    data-testid="image-overlay"
+                    className="absolute"
+                    style={(() => {
+                      const rect = computeContainRect(
+                        containerSize.width,
+                        containerSize.height,
+                        naturalSize.width,
+                        naturalSize.height,
+                      )
+                      return {
+                        left: `${rect.left}%`,
+                        top: `${rect.top}%`,
+                        width: `${rect.width}%`,
+                        height: `${rect.height}%`,
+                      }
+                    })()}
+                  >
+                    {result.boxes.map((box, index) => {
+                      const vehicleClass = toVehicleClass(box.label)
+                      const colorVar = vehicleClass ? classColorVar(vehicleClass) : '--lane'
+                      const isSelected = selected === index
+                      const { left, top, width, height } = scaleBoxToPercent(
+                        box,
+                        naturalSize.width,
+                        naturalSize.height,
+                      )
+                      return (
+                        <button
+                          key={index}
+                          type="button"
+                          aria-label={`${classLabelSingular(box.label)} ${box.confidence.toFixed(2)}`}
+                          onClick={() => setSelected(isSelected ? null : index)}
+                          className="absolute cursor-pointer rounded-xs border-2"
+                          style={{
+                            left: `${left}%`,
+                            top: `${top}%`,
+                            width: `${width}%`,
+                            height: `${height}%`,
+                            borderColor: `var(${colorVar})`,
+                            backgroundColor: `color-mix(in srgb, var(${colorVar}) ${isSelected ? 24 : 12}%, transparent)`,
+                            boxShadow: isSelected ? '0 0 0 4px rgba(255,255,255,0.25)' : undefined,
+                          }}
                         >
-                          {box.label} {box.confidence.toFixed(2)}
-                        </span>
-                      </button>
-                    )
-                  })}
+                          <span
+                            className="absolute bottom-full left-0 mb-0.5 rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-semibold whitespace-nowrap"
+                            // --s0 (fond de page) donne toujours un contraste suffisant ici : les
+                            // couleurs de classe (--car/--moto/--bus/--truck) sont foncées en jour
+                            // et claires en nuit, --s0 varie exactement à l'inverse.
+                            style={{ backgroundColor: `var(${colorVar})`, color: 'var(--s0)' }}
+                          >
+                            {box.label} {box.confidence.toFixed(2)}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </>
             ) : (
               <div className="flex size-full flex-col items-center justify-center gap-2 text-white/70">

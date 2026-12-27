@@ -1,4 +1,5 @@
 import { FileText, Plus } from 'lucide-react'
+import { mocksForced } from '@/api/mock'
 
 export interface ConversationSummary {
   id: string
@@ -51,9 +52,12 @@ export function ConversationSidebar({
       <div className="mt-auto flex flex-col gap-1.5 rounded-card bg-s2 p-4 text-xs leading-[18px] text-mut">
         <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           <FileText aria-hidden="true" size={16} />
-          Corpus v4
+          {mocksForced() ? 'Corpus v4' : 'Corpus réglementaire'}
         </span>
-        Loi 52-05 (modifiée par la loi 116-14), décret 2-10-420, guides NARSA. 1 042 passages indexés.
+        {/* Version et nombre de passages réels : réservés aux administrateurs (GET /v1/rag/status). */}
+        {mocksForced()
+          ? 'Loi 52-05 (modifiée par la loi 116-14), décret 2-10-420, guides NARSA. 1 042 passages indexés.'
+          : 'Textes du Code de la route ajoutés par les administrateurs.'}
       </div>
     </aside>
   )

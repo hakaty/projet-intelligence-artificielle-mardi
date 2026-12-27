@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { api } from './client'
-import { adaptRagDocuments } from './adapters/corpus'
-import { generatePassword } from '@/lib/password'
+import { adaptRagDocument, adaptRagDocuments } from './adapters/corpus'
 import { markMockUsed } from '@/lib/mock-status'
-import { MOCK_ADMIN_USERS, MOCK_RAG_DOCUMENTS, MOCK_SERVICE_STATUSES, mocksForced } from './mock'
+import { MOCK_ADMIN_USERS, MOCK_RAG_DOCUMENTS, MOCK_RAG_STATUS, MOCK_SERVICE_STATUSES, mocksForced } from './mock'
 import { withMockFallback } from './mock/with-fallback'
-import type { DocumentStatus, RagDocumentOut, Role, ServiceStatusOut, UserOutWithExtras } from './types'
+import type { DocumentStatus, RagDocumentOut, RagStatusOut, Role, ServiceStatusOut, UserOutWithExtras } from './types'
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -13,13 +13,12 @@ function delay(ms: number): Promise<void> {
 
 const ADMIN_USERS_KEY = ['admin-users'] as const
 const RAG_DOCUMENTS_KEY = ['rag-documents'] as const
+const RAG_STATUS_KEY = ['rag-status'] as const
 
 /* ------------------------------------------------------------------ */
 /* Comptes                                                             */
 /* ------------------------------------------------------------------ */
 
-/** GET /v1/admin/users (réel) : {id, email, role} seulement — voir `MOCK_ADMIN_USERS`
- * pour les champs proposés (nom, statut, dates) affichés par cet écran. */
 export async function fetchAdminUsers(): Promise<UserOutWithExtras[]> {
   return withMockFallback(
     async () => (await api.get<UserOutWithExtras[]>('/v1/admin/users')).data,
@@ -32,36 +31,47 @@ export function useAdminUsers() {
 }
 
 export interface CreateUserInput {
+  /** Pas de champ « nom complet » dans l'API (`UserOut` : id, email, role, active) : jamais envoyé. */
   name?: string
   email: string
   role: Role
   password: string
 }
 
-/**
- * Aucune route de création n'existe aujourd'hui (voir `docs/integration-front.md`) :
- * simulation locale sur le cache TanStack Query, toujours marquée « Données simulées ».
- * `name` est envoyé si fourni, tel que proposé à Malak ; l'API réelle l'ignorera tant
- * qu'elle ne l'accepte pas, sans faire échouer la création.
- */
+/** POST /v1/admin/users {email, password, role} → 201 UserOut. */
 export function useCreateAdminUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: CreateUserInput): Promise<UserOutWithExtras> => {
-      markMockUsed()
-      await delay(500)
-      return {
-        id: Date.now(),
-        name: input.name,
-        email: input.email,
-        role: input.role,
-        active: true,
-        created_at: new Date().toISOString(),
-        analyses_count: 0,
-      }
-    },
+    mutationFn: async (input: CreateUserInput): Promise<UserOutWithExtras> =>
+      withMockFallback(
+        async () =>
+          (
+            await api.post<UserOutWithExtras>('/v1/admin/users', {
+              email: input.email,
+              password: input.password,
+              role: input.role,
+            })
+          ).data,
+        async () => {
+          markMockUsed()
+          await delay(500)
+          return {
+            id: Date.now(),
+            name: input.name,
+            email: input.email,
+            role: input.role,
+            active: true,
+            created_at: new Date().toISOString(),
+            analyses_count: 0,
+          }
+        },
+      ),
     onSuccess: (created) => {
-      queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) => [...(current ?? []), created])
+      if (mocksForced()) {
+        queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) => [...(current ?? []), created])
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY })
+      }
     },
   })
 }
@@ -69,42 +79,76 @@ export function useCreateAdminUser() {
 export function useUpdateAdminUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { id: number; patch: Partial<Pick<UserOutWithExtras, 'name' | 'email' | 'role' | 'active'>> }) => {
-      markMockUsed()
-      await delay(400)
-      return input
-    },
-    onSuccess: ({ id, patch }) => {
-      queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) =>
-        (current ?? []).map((u) => (u.id === id ? { ...u, ...patch } : u)),
-      )
+    mutationFn: async (input: {
+      id: number
+      patch: Partial<Pick<UserOutWithExtras, 'name' | 'email' | 'role' | 'active'>>
+    }) =>
+      withMockFallback(
+        async () =>
+          (
+            await api.patch<UserOutWithExtras>(`/v1/admin/users/${input.id}`, {
+              email: input.patch.email,
+              role: input.patch.role,
+              active: input.patch.active,
+            })
+          ).data,
+        async () => {
+          markMockUsed()
+          await delay(400)
+          return input.patch
+        },
+      ),
+    onSuccess: (updated, input) => {
+      if (mocksForced()) {
+        queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) =>
+          (current ?? []).map((u) => (u.id === input.id ? { ...u, ...updated } : u)),
+        )
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY })
+      }
     },
   })
 }
 
+/** DELETE /v1/admin/users/{id} → 204 (404, 409 propre compte / dernier admin). */
 export function useDeleteAdminUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      markMockUsed()
-      await delay(400)
-      return id
-    },
+    mutationFn: async (id: number) =>
+      withMockFallback(
+        async () => {
+          await api.delete(`/v1/admin/users/${id}`)
+          return id
+        },
+        async () => {
+          markMockUsed()
+          await delay(400)
+          return id
+        },
+      ),
     onSuccess: (id) => {
-      queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) => (current ?? []).filter((u) => u.id !== id))
+      if (mocksForced()) {
+        queryClient.setQueryData<UserOutWithExtras[]>(ADMIN_USERS_KEY, (current) => (current ?? []).filter((u) => u.id !== id))
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ADMIN_USERS_KEY })
+      }
     },
   })
 }
 
-/** Le mot de passe généré n'est renvoyé qu'ici, une seule fois : jamais journalisé. */
+/** POST /v1/admin/users/{id}/reset-password → {password} généré par le serveur, affiché une seule fois. */
 export function useResetAdminPassword() {
   return useMutation({
-    mutationFn: async (id: number): Promise<{ password: string }> => {
-      markMockUsed()
-      await delay(500)
-      void id
-      return { password: generatePassword() }
-    },
+    mutationFn: async (id: number): Promise<{ password: string }> =>
+      withMockFallback(
+        async () => (await api.post<{ password: string }>(`/v1/admin/users/${id}/reset-password`)).data,
+        async () => {
+          markMockUsed()
+          await delay(500)
+          const { generatePassword } = await import('@/lib/password')
+          return { password: generatePassword() }
+        },
+      ),
   })
 }
 
@@ -112,11 +156,9 @@ export function useResetAdminPassword() {
 /* Corpus RAG                                                         */
 /* ------------------------------------------------------------------ */
 
-/** Aucune route `/v1/rag/documents` aujourd'hui (Mehdi) : toujours mock. */
+/** GET /v1/rag/documents (admin, réel) : format de Mehdi, adapté via `adaptRagDocuments`. */
 export async function fetchRagDocuments(): Promise<RagDocumentOut[]> {
   return withMockFallback(
-    // adaptRagDocuments : accepte le format de Mehdi (name, status indexed/pending/running/
-    // error) tel quel, au cas où la route livrée par Malak le renvoie sans transformation.
     async () => adaptRagDocuments((await api.get('/v1/rag/documents')).data),
     () => MOCK_RAG_DOCUMENTS,
   )
@@ -126,26 +168,80 @@ export function useRagDocuments() {
   return useQuery({ queryKey: RAG_DOCUMENTS_KEY, queryFn: fetchRagDocuments })
 }
 
+/** GET /v1/rag/status (admin, réel) : état de réindexation + `quality`. 503 si module absent. */
+export async function fetchRagStatus(): Promise<RagStatusOut> {
+  return withMockFallback(
+    async () => (await api.get<RagStatusOut>('/v1/rag/status')).data,
+    () => MOCK_RAG_STATUS,
+  )
+}
+
+const REINDEX_POLL_MS = 2000
+
+/** Interrogé en boucle tant qu'une réindexation tourne ; à la fin, la liste est relue. */
+export function useRagStatus() {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: RAG_STATUS_KEY,
+    queryFn: fetchRagStatus,
+    retry: false,
+    refetchInterval: (q) => (q.state.data?.state === 'running' ? REINDEX_POLL_MS : false),
+  })
+
+  const running = query.data?.state === 'running'
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !running) void queryClient.invalidateQueries({ queryKey: RAG_DOCUMENTS_KEY })
+    wasRunning.current = running
+  }, [running, queryClient])
+
+  return query
+}
+
 function randomPassageCount(): number {
   return 40 + Math.floor(Math.random() * 300)
 }
 
+/** POST /v1/rag/documents (admin, réel) : multipart {file, name} → 201. */
 export function useAddRagDocument() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (file: File): Promise<RagDocumentOut> => {
-      markMockUsed()
-      await delay(300)
-      return {
-        id: `doc-${Date.now()}`,
-        title: file.name,
-        source: 'Ajout manuel',
-        passages: null,
-        added_at: new Date().toISOString(),
-        status: 'en_cours' as DocumentStatus,
-      }
-    },
+    mutationFn: async (file: File): Promise<RagDocumentOut> =>
+      withMockFallback(
+        async () => {
+          const form = new FormData()
+          form.append('file', file)
+          form.append('name', file.name)
+          const response = await api.post('/v1/rag/documents', form)
+          return (
+            adaptRagDocument(response.data) ?? {
+              id: `doc-${Date.now()}`,
+              title: file.name,
+              source: 'Ajout manuel',
+              passages: null,
+              added_at: new Date().toISOString(),
+              status: 'a_indexer' as DocumentStatus,
+            }
+          )
+        },
+        async () => {
+          markMockUsed()
+          await delay(300)
+          return {
+            id: `doc-${Date.now()}`,
+            title: file.name,
+            source: 'Ajout manuel',
+            passages: null,
+            added_at: new Date().toISOString(),
+            status: 'en_cours' as DocumentStatus,
+          }
+        },
+      ),
     onSuccess: (doc) => {
+      if (!mocksForced()) {
+        void queryClient.invalidateQueries({ queryKey: RAG_DOCUMENTS_KEY })
+        return
+      }
       queryClient.setQueryData<RagDocumentOut[]>(RAG_DOCUMENTS_KEY, (current) => [doc, ...(current ?? [])])
       // Indexation simulée : termine après un court délai (visible dans les tests via l'état "En cours").
       setTimeout(() => {
@@ -157,28 +253,55 @@ export function useAddRagDocument() {
   })
 }
 
+/** DELETE /v1/rag/documents/{doc_id} → 204 (404, 409). */
 export function useDeleteRagDocument() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
-      markMockUsed()
-      await delay(300)
-      return id
-    },
+    mutationFn: async (id: string) =>
+      withMockFallback(
+        async () => {
+          await api.delete(`/v1/rag/documents/${encodeURIComponent(id)}`)
+          return id
+        },
+        async () => {
+          markMockUsed()
+          await delay(300)
+          return id
+        },
+      ),
     onSuccess: (id) => {
-      queryClient.setQueryData<RagDocumentOut[]>(RAG_DOCUMENTS_KEY, (current) => (current ?? []).filter((d) => d.id !== id))
+      if (mocksForced()) {
+        queryClient.setQueryData<RagDocumentOut[]>(RAG_DOCUMENTS_KEY, (current) => (current ?? []).filter((d) => d.id !== id))
+      } else {
+        void queryClient.invalidateQueries({ queryKey: RAG_DOCUMENTS_KEY })
+      }
     },
   })
 }
 
+/** POST /v1/rag/documents/reindex → 202 avec l'état de la réindexation (sans `quality`). */
 export function useReindexAllDocuments() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      markMockUsed()
-      await delay(300)
-    },
-    onSuccess: () => {
+    mutationFn: async () =>
+      withMockFallback(
+        async (): Promise<RagStatusOut | null> =>
+          (await api.post<RagStatusOut>('/v1/rag/documents/reindex')).data,
+        async () => {
+          markMockUsed()
+          await delay(300)
+          return null
+        },
+      ),
+    onSuccess: (status) => {
+      if (!mocksForced()) {
+        if (status) {
+          queryClient.setQueryData<RagStatusOut>(RAG_STATUS_KEY, (current) => ({ ...current, ...status }))
+        }
+        void queryClient.invalidateQueries({ queryKey: RAG_DOCUMENTS_KEY })
+        void queryClient.invalidateQueries({ queryKey: RAG_STATUS_KEY })
+        return
+      }
       queryClient.setQueryData<RagDocumentOut[]>(RAG_DOCUMENTS_KEY, (current) =>
         (current ?? []).map((d) => (d.status === 'erreur' ? d : { ...d, status: 'en_cours' as DocumentStatus })),
       )

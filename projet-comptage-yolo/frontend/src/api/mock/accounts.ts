@@ -13,6 +13,6 @@ export interface MockAccount {
 }
 
 export const MOCK_ACCOUNTS: MockAccount[] = [
-  { user: { id: 101, email: 'admin@demo.local', role: 'admin' }, password: 'demo-admin-2026', token: 'mock-token-admin' },
-  { user: { id: 102, email: 'user@demo.local', role: 'user' }, password: 'demo-user-2026', token: 'mock-token-user' },
+  { user: { id: 101, email: 'admin@demo.local', role: 'admin', active: true }, password: 'demo-admin-2026', token: 'mock-token-admin' },
+  { user: { id: 102, email: 'user@demo.local', role: 'user', active: true }, password: 'demo-user-2026', token: 'mock-token-user' },
 ]

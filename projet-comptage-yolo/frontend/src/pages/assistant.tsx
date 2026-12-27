@@ -84,7 +84,9 @@ export function AssistantPage() {
           setPendingError(
             status === 429
               ? 'Trop de requêtes : patientez un instant puis réessayez.'
-              : 'Impossible de contacter l’assistant. Vérifiez votre connexion puis réessayez.',
+              : status === 503
+                ? 'L’assistant est momentanément indisponible. Réessayez plus tard.'
+                : 'Impossible de contacter l’assistant. Vérifiez votre connexion puis réessayez.',
           )
         },
       },

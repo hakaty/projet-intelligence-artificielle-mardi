@@ -44,7 +44,9 @@ describe('AdminComptesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Créer un compte' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText(/Nom complet/), 'Nouveau Membre')
+    // « Nom complet » : champ désactivé, pas encore géré par l'API (ne pas l'envoyer).
+    expect(screen.getByLabelText(/Nom complet/)).toBeDisabled()
+
     await user.type(screen.getByLabelText('Adresse e-mail'), 'nouveau@commune-fes.ma')
     await user.click(screen.getByRole('button', { name: 'Générer un mot de passe' }))
     await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
@@ -52,7 +54,7 @@ describe('AdminComptesPage', () => {
 
     // 14 comptes désormais : le nouveau est sur la page 2 (pagination 10/page).
     await user.click(await screen.findByRole('button', { name: 'Page suivante' }))
-    expect(await screen.findByText('Nouveau Membre')).toBeInTheDocument()
+    expect(await screen.findByText('nouveau@commune-fes.ma')).toBeInTheDocument()
   })
 
   it('désactive puis réactive un compte', async () => {

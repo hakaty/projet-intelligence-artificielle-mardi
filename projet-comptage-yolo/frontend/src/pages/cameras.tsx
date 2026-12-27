@@ -1,7 +1,8 @@
-import { AlertTriangle, ArrowRight, Loader2, Search, Video } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Loader2, Plus, Search, Video } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCameraCapture, useCameras } from '@/api/cameras'
+import { isServiceUnavailable } from '@/api/client'
 import { setImageResult } from '@/api/image-result-cache'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,8 @@ import { useQueryClient } from '@tanstack/react-query'
 const DURATIONS = [30, 45, 60] as const
 
 export function CamerasPage() {
-  const { data: cameras, isLoading, isError, refetch } = useCameras()
+  const { data: cameras, isLoading, isError, error, refetch } = useCameras()
+  const camerasUnavailable = isServiceUnavailable(error)
   const capture = useCameraCapture()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -63,7 +65,21 @@ export function CamerasPage() {
 
           {isLoading && <p className="text-[13px] text-mut">Chargement des caméras…</p>}
 
-          {isError && (
+          {isError && camerasUnavailable && (
+            <EmptyState
+              icon={AlertTriangle}
+              title="Service de caméras 511NY indisponible"
+              description="Le service de caméras 511NY est momentanément indisponible. Vous pouvez analyser une vidéo ou une image."
+              action={
+                <Button onClick={() => navigate('/analyse')}>
+                  <Plus aria-hidden="true" size={18} />
+                  Nouvelle analyse
+                </Button>
+              }
+            />
+          )}
+
+          {isError && !camerasUnavailable && (
             <EmptyState
               icon={AlertTriangle}
               title="Caméras indisponibles"

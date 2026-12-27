@@ -2,6 +2,7 @@ import { CheckCircle2, Plus, Search, ShieldCheck, UserX, Zap } from 'lucide-reac
 import { useMemo, useState } from 'react'
 import { useAdminUsers, useCreateAdminUser, useDeleteAdminUser, useResetAdminPassword, useUpdateAdminUser } from '@/api/admin'
 import type { Role, UserOutWithExtras } from '@/api/types'
+import { apiErrorMessage } from '@/api/client'
 import { useAuth } from '@/auth/AuthProvider'
 import { ResetPasswordResultDialog } from '@/components/admin/reset-password-dialog'
 import { RowActionMenu, type MenuAction } from '@/components/admin/row-action-menu'
@@ -42,7 +43,7 @@ function formatDate(iso: string | undefined): string {
 
 export function AdminComptesPage() {
   const { user: currentUser } = useAuth()
-  const { data, isLoading } = useAdminUsers()
+  const { data, isLoading, isError, error, refetch } = useAdminUsers()
   const createMutation = useCreateAdminUser()
   const updateMutation = useUpdateAdminUser()
   const deleteMutation = useDeleteAdminUser()
@@ -77,6 +78,23 @@ export function AdminComptesPage() {
   const inactiveCount = users.filter((u) => u.active === false).length
   const adminCount = users.filter((u) => u.role === 'admin').length
   const knowsStatus = users.some((u) => u.active !== undefined)
+
+  // Une erreur (ex. 409) ne doit pas réapparaître dans la fenêtre suivante.
+  function resetErrors() {
+    createMutation.reset()
+    updateMutation.reset()
+    deleteMutation.reset()
+  }
+
+  function openForm(state: FormState) {
+    resetErrors()
+    setFormState(state)
+  }
+
+  function openConfirm(state: ConfirmState) {
+    resetErrors()
+    setConfirmState(state)
+  }
 
   function handleCreate(values: UserFormValues) {
     createMutation.mutate(
@@ -118,19 +136,19 @@ export function AdminComptesPage() {
     const isActive = user.active !== false
 
     return [
-      { label: 'Modifier', onSelect: () => setFormState({ mode: 'edit', user }) },
+      { label: 'Modifier', onSelect: () => openForm({ mode: 'edit', user }) },
       { label: 'Réinitialiser le mot de passe', onSelect: () => handleReset(user) },
       isActive
         ? {
             label: 'Désactiver',
-            onSelect: () => setConfirmState({ action: 'deactivate', user }),
+            onSelect: () => openConfirm({ action: 'deactivate', user }),
             disabled: deactivateProtection.blocked,
             disabledReason: deactivateProtection.reason,
           }
-        : { label: 'Activer', onSelect: () => setConfirmState({ action: 'reactivate', user }) },
+        : { label: 'Activer', onSelect: () => openConfirm({ action: 'reactivate', user }) },
       {
         label: 'Supprimer',
-        onSelect: () => setConfirmState({ action: 'delete', user }),
+        onSelect: () => openConfirm({ action: 'delete', user }),
         destructive: true,
         disabled: deleteProtection.blocked,
         disabledReason: deleteProtection.reason,
@@ -164,13 +182,26 @@ export function AdminComptesPage() {
     )
   }
 
+  if (isError && !data) {
+    return (
+      <>
+        <PageHeader breadcrumb="Administration" title="Comptes" />
+        <EmptyState
+          title="Comptes indisponibles"
+          description={apiErrorMessage(error) ?? 'Impossible de charger les comptes.'}
+          action={<Button onClick={() => void refetch()}>Réessayer</Button>}
+        />
+      </>
+    )
+  }
+
   return (
     <>
       <PageHeader
         breadcrumb="Administration"
         title="Comptes"
         actions={
-          <Button onClick={() => setFormState({ mode: 'create' })}>
+          <Button onClick={() => openForm({ mode: 'create' })}>
             <Plus aria-hidden="true" size={18} />
             Créer un compte
           </Button>
@@ -183,6 +214,16 @@ export function AdminComptesPage() {
         <SummaryTile icon={UserX} label="Désactivés" value={knowsStatus ? inactiveCount : null} subtitle="historique conservé" />
         <SummaryTile icon={Zap} label="Analyses (total)" value={users.reduce((sum, u) => sum + (u.analyses_count ?? 0), 0)} subtitle="tous comptes" />
       </div>
+
+      {resetMutation.isError && (
+        <p
+          role="alert"
+          className="m-0 rounded-control px-3.5 py-3 text-[13px] leading-5"
+          style={{ background: 'var(--kos)', color: 'var(--ko)' }}
+        >
+          {apiErrorMessage(resetMutation.error) ?? 'Impossible de réinitialiser le mot de passe.'}
+        </p>
+      )}
 
       <section aria-label="Liste des comptes" className="overflow-hidden rounded-card border border-ln bg-s1 shadow-sm">
         <div className="flex flex-wrap items-center gap-3 p-4">
@@ -382,6 +423,7 @@ export function AdminComptesPage() {
         pending={createMutation.isPending || updateMutation.isPending}
         lockedRole={editingProtection?.blocked ? 'user' : undefined}
         lockedRoleReason={editingProtection?.reason}
+        errorMessage={apiErrorMessage(createMutation.error) ?? apiErrorMessage(updateMutation.error)}
       />
 
       <ConfirmDialog
@@ -405,6 +447,7 @@ export function AdminComptesPage() {
         confirmLabel={confirmState?.action === 'delete' ? 'Supprimer' : confirmState?.action === 'deactivate' ? 'Désactiver' : 'Réactiver'}
         destructive={confirmState?.action === 'delete'}
         pending={deleteMutation.isPending || updateMutation.isPending}
+        errorMessage={apiErrorMessage(deleteMutation.error) ?? apiErrorMessage(updateMutation.error)}
       />
 
       {resetResult && (

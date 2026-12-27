@@ -36,6 +36,7 @@ export function UserFormDialog({
   pending,
   lockedRole,
   lockedRoleReason,
+  errorMessage,
 }: {
   open: boolean
   onClose: () => void
@@ -46,6 +47,8 @@ export function UserFormDialog({
   /** Rôle vers lequel il est interdit de basculer (protection propre compte / dernier admin). */
   lockedRole?: Role
   lockedRoleReason?: string
+  /** Message d'erreur de l'API (ex. 409) affiché dans la fenêtre. */
+  errorMessage?: string | null
 }) {
   const isEdit = !!user
   const [showPassword, setShowPassword] = useState(false)
@@ -91,14 +94,16 @@ export function UserFormDialog({
       </div>
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <label className="flex flex-col gap-2">
-          <span className="text-[13px] font-semibold">
-            Nom complet <span className="font-normal text-mut">(optionnel)</span>
+        <label className="flex flex-col gap-2" title="Pas encore géré par l'API">
+          <span className="text-[13px] font-semibold text-mut">
+            Nom complet <span className="font-normal">(pas encore géré par l'API)</span>
           </span>
           <input
             type="text"
             autoComplete="name"
-            className="min-h-12 rounded-control border border-ls bg-s1 px-3.5 text-[15px] text-ink outline-none"
+            disabled
+            title="Pas encore géré par l'API"
+            className="min-h-12 rounded-control border border-ls bg-s2 px-3.5 text-[15px] text-mut outline-none disabled:cursor-not-allowed"
             {...register('name')}
           />
         </label>
@@ -197,6 +202,16 @@ export function UserFormDialog({
             ? "La modification du rôle prend effet à la prochaine connexion de l'utilisateur."
             : 'Ce mot de passe temporaire devra être changé à la première connexion.'}
         </p>
+
+        {errorMessage && (
+          <p
+            role="alert"
+            className="m-0 rounded-control px-3.5 py-3 text-[13px] leading-5"
+            style={{ background: 'var(--kos)', color: 'var(--ko)' }}
+          >
+            {errorMessage}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>

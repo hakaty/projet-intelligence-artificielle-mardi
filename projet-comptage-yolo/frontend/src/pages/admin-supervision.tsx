@@ -106,7 +106,8 @@ export function AdminSupervisionPage() {
     .sort()
     .at(-1)
 
-  const logs = MOCK_ERROR_LOGS.filter((log) => {
+  // Aucune route ne fournit les journaux : jamais ceux de la maquette hors mode mock.
+  const logs = (mocksForced() ? MOCK_ERROR_LOGS : []).filter((log) => {
     if (logLevel === 'all') return true
     return logLevel === 'err' ? log.level === 'ERROR' : log.level !== 'ERROR'
   })
@@ -244,7 +245,7 @@ export function AdminSupervisionPage() {
           </div>
           <span className="text-[13px] text-mut">
             {!mocksForced() && jobs.every((job) => !job.created_at) ? (
-              "Mock : aucun job de l'historique réel ne porte de date pour l'instant."
+              "L'API ne fournit pas encore la date des jobs."
             ) : (
               <>
                 Total : <span className="font-mono text-ink">{totalOk}</span> terminés
@@ -356,7 +357,7 @@ export function AdminSupervisionPage() {
             <span>{withMidDots(log.message)}</span>
           </div>
         ))}
-        {logs.length === 0 && <p className="m-0 px-5 py-6 text-center text-[13px] text-mut">Aucune entrée pour ce niveau.</p>}
+        {logs.length === 0 && <p className="m-0 px-5 py-6 text-center text-[13px] text-mut">{mocksForced() ? 'Aucune entrée pour ce niveau.' : "Journaux pas encore fournis par l'API."}</p>}
       </section>
 
       <section aria-label="Purge des médias" className="flex flex-col gap-3 rounded-card border border-ln bg-s1 p-6 shadow-sm">

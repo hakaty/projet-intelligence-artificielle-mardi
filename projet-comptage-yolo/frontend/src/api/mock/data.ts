@@ -6,6 +6,7 @@ import type {
   Passage,
   RagAskOutWithExtras,
   RagDocumentOut,
+  RagStatusOut,
   ServiceStatusOut,
   UserOutWithExtras,
 } from '@/api/types'
@@ -201,6 +202,17 @@ export const MOCK_RAG_DOCUMENTS: RagDocumentOut[] = [
     status: 'a_indexer',
   },
 ]
+
+/** `GET /v1/rag/status` (réel) : état de réindexation + `quality`, valeurs de la maquette. */
+export const MOCK_RAG_STATUS: RagStatusOut = {
+  state: 'idle',
+  processed: 0,
+  total: 0,
+  step: null,
+  error: null,
+  corpus_version: 'v4',
+  quality: { recall_at_5: 0.86, mrr: 0.74, faithfulness: 0.91, relevancy: 0.88, abstention_threshold: 0.35 },
+}
 
 /**
  * Jeu « Supervision » (F08), repris de `AdminSupervision.dc.html` : les 4 cartes autres
