@@ -1,4 +1,9 @@
+import { configure } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+
+// Le CI a vu la connexion admin mettre jusqu'à 3 s à afficher la section Administration ;
+// findByRole n'attendait que 1 s par défaut, d'où un échec intermittent.
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom n'implémente pas ResizeObserver ; nécessaire pour recharts (ResponsiveContainer).
 if (!('ResizeObserver' in window)) {
