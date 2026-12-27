@@ -4,6 +4,21 @@ Rédigé par le Front (Membre 3) pour Hajar (Membre 1, modèle) et Malak (Membre
 Ne modifie ni `backend/`, ni `ml/` : c'est une proposition, à valider avant tout
 changement de `backend/app/api/schemas.py`.
 
+## État au F09b : routes réelles branchées
+
+Les routes listées plus bas comme « à exposer » sont maintenant livrées par Malak et appelées
+par le front (données simulées uniquement si `VITE_USE_MOCKS=true`) : comptes
+(`/v1/admin/users`, `reset-password`), corpus (`/v1/rag/documents`, `reindex`),
+`/v1/rag/transcribe` et vidéo annotée (`/v1/jobs/{id}/video`, téléchargée avec le jeton).
+
+- `GET /v1/rag/status` renvoie `state`, `processed`, `total`, `step`, `error`,
+  `corpus_version`, `last_indexed_at` et `quality` (`recall_at_5`, `mrr`, `faithfulness`,
+  `relevancy`, `abstention_threshold`) ; il n'y a pas de route `/v1/rag/quality` séparée.
+- Sans équivalent dans l'API : nom complet, dates et nombre d'analyses des comptes,
+  abstentions correctes, `GET /v1/admin/status`.
+
+Les sections suivantes sont conservées comme historique des propositions.
+
 ## État au F09a : ce qui est livré, ce qui reste à Malak
 
 **Livré par Hajar** (`ml/comptage/inference.py::count_video`, lecture seule) : le dict
