@@ -26,7 +26,7 @@ async function expectNoHorizontalScroll(page: Page, label: string) {
 
 const ROUTES: { label: string; path: RegExp }[] = [
   { label: 'Analyse', path: /\/analyse$/ },
-  { label: 'Caméras 511NY', path: /\/cameras$/ },
+  { label: 'Caméras en direct', path: /\/cameras$/ },
   { label: 'Historique', path: /\/historique$/ },
   { label: 'Assistant', path: /\/assistant$/ },
   { label: 'Comptes', path: /\/admin\/comptes$/ },

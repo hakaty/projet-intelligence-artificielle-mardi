@@ -70,15 +70,15 @@ test('image → résultat image direct', async ({ page }) => {
   await expect(page).toHaveURL(/\/resultats\/image\/[^/]+$/)
 })
 
-test('caméra : sélection puis capture mène au résultat image', async ({ page }) => {
+test('caméra : sélection puis enregistrement mène au résultat vidéo', async ({ page }) => {
   await login(page)
   // Navigation en mémoire (lien), pas page.goto : un rechargement complet perdrait le
   // jeton (gardé uniquement en mémoire, jamais dans localStorage).
-  await page.getByRole('link', { name: 'Caméras 511NY' }).click()
+  await page.getByRole('link', { name: 'Caméras en direct' }).click()
   await expect(page.getByRole('heading', { name: 'Caméras en direct' })).toBeVisible()
 
   await page.getByRole('button', { name: /I-495/ }).click()
-  await page.getByRole('button', { name: /Capturer \d+ s et compter/ }).click()
+  await page.getByRole('button', { name: /Enregistrer \d+ s et compter/ }).click()
 
-  await expect(page).toHaveURL(/\/resultats\/image\/[^/]+$/, { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/resultats\/[^/]+$/, { timeout: 15_000 })
 })

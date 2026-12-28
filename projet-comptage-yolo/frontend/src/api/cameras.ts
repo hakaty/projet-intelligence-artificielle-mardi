@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from './client'
+import { registerSimulatedJob } from './mock/jobs-sim'
 import { withMockFallback } from './mock/with-fallback'
-import type { CameraCaptureIn, CameraOut, DetectionOut } from './types'
+import type { CameraCaptureIn, CameraOut, DetectionOut, JobOut } from './types'
 
 /** Reprend `docs/maquette/sources/Cameras.dc.html` : caméras 511NY de démonstration. */
 const MOCK_CAMERAS: CameraOut[] = [
@@ -37,6 +38,25 @@ export async function captureCamera(cameraId: string, durationSeconds: number): 
   )
 }
 
+/** POST /v1/cameras/{id}/record : enregistre un extrait et l'analyse comme une vidéo (202, job en fond). */
+export async function recordCamera(
+  cameraId: string,
+  durationSeconds: number,
+  cameraName: string,
+): Promise<JobOut> {
+  return withMockFallback(
+    async () => {
+      const { data } = await api.post<JobOut>(`/v1/cameras/${cameraId}/record`, { duration_seconds: durationSeconds })
+      return data
+    },
+    () => {
+      const jobId = `mock-${crypto.randomUUID()}`
+      registerSimulatedJob(jobId, `${cameraName} (${durationSeconds} s)`)
+      return { job_id: jobId, status: 'pending', progress: 0, result: null, error: null }
+    },
+  )
+}
+
 export function useCameras() {
   return useQuery({ queryKey: ['cameras'], queryFn: fetchCameras })
 }
@@ -45,5 +65,12 @@ export function useCameraCapture() {
   return useMutation({
     mutationFn: ({ cameraId, durationSeconds }: { cameraId: string; durationSeconds: number }) =>
       captureCamera(cameraId, durationSeconds),
+  })
+}
+
+export function useCameraRecord() {
+  return useMutation({
+    mutationFn: ({ cameraId, durationSeconds, cameraName }: { cameraId: string; durationSeconds: number; cameraName: string }) =>
+      recordCamera(cameraId, durationSeconds, cameraName),
   })
 }

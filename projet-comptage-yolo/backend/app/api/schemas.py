@@ -116,3 +116,7 @@ class CameraOut(BaseModel):
 class CameraCaptureIn(BaseModel):
     camera_id: str
     duration_seconds: int = Field(default=30, ge=10, le=60)
+
+
+class CameraRecordIn(BaseModel):
+    duration_seconds: int = Field(default=20, ge=10, le=60)

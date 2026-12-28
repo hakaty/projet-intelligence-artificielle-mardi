@@ -1,26 +1,25 @@
 import { AlertTriangle, ArrowRight, Loader2, Plus, Search, Video } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useCameraCapture, useCameras } from '@/api/cameras'
-import { isServiceUnavailable } from '@/api/client'
-import { setImageResult } from '@/api/image-result-cache'
+import { useCameraRecord, useCameras } from '@/api/cameras'
+import { apiErrorMessage, isServiceUnavailable } from '@/api/client'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { RoadScene } from '@/components/ui/road-scene'
-import { useQueryClient } from '@tanstack/react-query'
+import { setJobMeta } from '@/lib/job-meta'
 
-const DURATIONS = [30, 45, 60] as const
+const DURATIONS = [10, 20, 30] as const
+const CONFIDENCE_CAMERA = 0.25 // seuil fixé côté serveur (ml/params.yaml), voir POST /v1/cameras/{id}/record
 
 export function CamerasPage() {
   const { data: cameras, isLoading, isError, error, refetch } = useCameras()
   const camerasUnavailable = isServiceUnavailable(error)
-  const capture = useCameraCapture()
-  const queryClient = useQueryClient()
+  const record = useCameraRecord()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [duration, setDuration] = useState<(typeof DURATIONS)[number]>(45)
+  const [duration, setDuration] = useState<(typeof DURATIONS)[number]>(20)
 
   const filtered = useMemo(() => {
     if (!cameras) return []
@@ -34,20 +33,25 @@ export function CamerasPage() {
 
   const selected = cameras?.find((camera) => camera.id === selectedId) ?? filtered[0] ?? null
 
-  async function handleCapture() {
+  async function handleRecord() {
     if (!selected) return
-    const confidence = 0.5
-    const result = await capture.mutateAsync({ cameraId: selected.id, durationSeconds: duration })
-    const id = crypto.randomUUID()
-    // La caméra renvoie des comptes (DetectionOut), jamais l'image capturée : pas de
-    // source à afficher ni à annoter sur /resultats/image/:id (imageUrl = null).
-    setImageResult(queryClient, id, { result, imageUrl: null, confidence, fileName: selected.name })
-    navigate(`/resultats/image/${id}`)
+    try {
+      const job = await record.mutateAsync({ cameraId: selected.id, durationSeconds: duration, cameraName: selected.name })
+      setJobMeta(job.job_id, {
+        fileName: `${selected.name} (${duration} s)`,
+        confidence: CONFIDENCE_CAMERA,
+        createdAt: new Date().toISOString(),
+        modelVersion: 'YOLO26n',
+      })
+      navigate(`/resultats/${job.job_id}`)
+    } catch {
+      // déjà exposé via record.isError / record.error (voir le message sous le bouton)
+    }
   }
 
   return (
     <>
-      <PageHeader breadcrumb="Analyse / Source 511NY, État de New York" title="Caméras en direct" />
+      <PageHeader breadcrumb="Analyse / Caméras de trafic publiques" title="Caméras en direct" />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Liste des caméras" className="flex flex-col gap-4">
@@ -125,8 +129,8 @@ export function CamerasPage() {
             })}
           </div>
           <p className="m-0 text-xs text-mut">
-            Données : 511NY (NYSDOT). L'API est appelée uniquement par le serveur, 10 appels par minute au plus ;
-            la clé n'est jamais envoyée au navigateur.
+            Données : 511NY (NYSDOT) ou, sans clé, flux publics Caltrans (Californie). L'API est appelée
+            uniquement par le serveur, 10 appels par minute au plus ; aucune clé n'est envoyée au navigateur.
           </p>
         </section>
 
@@ -169,21 +173,22 @@ export function CamerasPage() {
                   </div>
                 </div>
                 <p className="m-0 text-[13px] leading-5 text-mut">
-                  L'extrait suit le même parcours qu'une vidéo : la détection s'exécute dès la capture.
+                  L'extrait est analysé comme une vidéo : ligne horizontale au milieu de la route, comptage
+                  par sens.
                 </p>
 
-                <Button onClick={() => void handleCapture()} disabled={capture.isPending} className="justify-center">
-                  {capture.isPending ? (
+                <Button onClick={() => void handleRecord()} disabled={record.isPending} className="justify-center">
+                  {record.isPending ? (
                     <Loader2 aria-hidden="true" size={18} className="animate-spin" />
                   ) : (
                     <Video aria-hidden="true" size={18} />
                   )}
-                  Capturer {duration} s et compter
+                  Enregistrer {duration} s et compter
                   <ArrowRight aria-hidden="true" size={16} />
                 </Button>
-                {capture.isError && (
+                {record.isError && (
                   <p role="alert" className="text-[13px] text-ko">
-                    La capture a échoué. Réessayez dans un instant.
+                    {apiErrorMessage(record.error) ?? "L'enregistrement a échoué. Réessayez dans un instant."}
                   </p>
                 )}
               </div>
