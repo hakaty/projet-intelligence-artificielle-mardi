@@ -1,3 +1,5 @@
+> 🚗 **Projet de groupe « Comptage de véhicules avec YOLO » (sujet n°8, G2) : dossier [`projet-comptage-yolo/`](projet-comptage-yolo/) · 📄 [Rapport technique (PDF)](https://github.com/hakaty/projet-intelligence-artificielle-mardi/blob/main/projet-comptage-yolo/docs/rapport/Rapport_Comptage_YOLO.pdf)**
+
 # Projet à compléter : entraîner et comparer des modèles
 
 Vous écrivez vous-mêmes le chargement des données, le découpage entraînement / test, les modèles à comparer et leur évaluation. La structure du projet et les tests sont fournis : **les tests disent ce qui est attendu**, et vous avez fini quand ils passent tous.
