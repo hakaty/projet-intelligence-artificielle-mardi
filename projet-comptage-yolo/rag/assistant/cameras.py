@@ -6,6 +6,13 @@ Deux sources, selon la configuration :
 - Sinon, Caltrans (Californie, district CALTRANS_DISTRICT, défaut "7" = Los Angeles) :
   caméras publiques, sans clé. Bascule nécessaire car le NYSDOT a suspendu la délivrance
   de nouvelles clés 511NY.
+Côté Caltrans, beaucoup de caméras listées « en service » ont en réalité un flux mort
+(404) : la liste renvoyée par list_cameras() ne garde que les flux qui répondent vraiment
+(voir _filtrer_flux_vivants), au plus MAX_CAMERAS_CALTRANS.
+
+Deux façons d'utiliser un flux : capture_camera() (images + détection, réponse synchrone)
+et record_clip() (extrait brut sans ré-encodage, analysé ensuite comme une vidéo classique
+par /v1/cameras/{id}/record : ligne de comptage, sens, vidéo annotée).
 Formats : CameraOut et DetectionOut dans backend/app/api/schemas.py.
 """
 import logging
@@ -15,6 +22,7 @@ import tempfile
 import threading
 import time
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -29,7 +37,10 @@ DUREE_CACHE = 3600
 APPELS_PAR_MINUTE = 10
 CONFIANCE = 0.25  # seuil retenu par Hajar (ml/params.yaml)
 NB_IMAGES = 5  # images analysées par extrait
-MAX_CAMERAS_CALTRANS = 60
+MAX_CAMERAS_CALTRANS = 40
+VERIF_FLUX_LOT = 16  # caméras vérifiées en parallèle (ThreadPoolExecutor)
+VERIF_FLUX_TIMEOUT = 5  # secondes par vérification
+TAILLE_MIN_EXTRAIT = 10 * 1024  # 10 Ko : en dessous, ce n'est pas une vraie vidéo
 
 _verrou = threading.Lock()
 _cache: dict = {"heure": 0.0, "cameras": [], "source": None}
@@ -64,6 +75,34 @@ def _telecharger_511ny(cle: str) -> list[dict]:
             if str(c.get("videourl") or "").startswith("https://") and not c.get("disabled") and not c.get("blocked")]
 
 
+def _flux_vivant(url: str) -> bool:
+    """Un flux « en service » côté Caltrans peut quand même renvoyer 404 (serveur éteint)."""
+    try:
+        r = httpx.get(url, timeout=VERIF_FLUX_TIMEOUT)
+    except httpx.HTTPError:
+        return False
+    return r.status_code == 200
+
+
+def _filtrer_flux_vivants(candidats: list[dict]) -> list[dict]:
+    """Vérifie les candidats par lots en parallèle, s'arrête dès MAX_CAMERAS_CALTRANS trouvés.
+
+    Ne compte pas dans la limite 10 appels/min de _appels : c'est la liste qui compte,
+    pas chaque vérification de flux.
+    """
+    vivantes: list[dict] = []
+    with ThreadPoolExecutor(max_workers=VERIF_FLUX_LOT) as executeur:
+        for debut in range(0, len(candidats), VERIF_FLUX_LOT):
+            lot = candidats[debut:debut + VERIF_FLUX_LOT]
+            resultats = executeur.map(_flux_vivant, [c["videourl"] for c in lot])
+            for camera, vivant in zip(lot, resultats):
+                if vivant:
+                    vivantes.append(camera)
+                    if len(vivantes) >= MAX_CAMERAS_CALTRANS:
+                        return vivantes
+    return vivantes
+
+
 def _telecharger_caltrans() -> list[dict]:
     maintenant = time.monotonic()
     if len(_appels) == APPELS_PAR_MINUTE and maintenant - _appels[0] < 60:
@@ -84,7 +123,7 @@ def _telecharger_caltrans() -> list[dict]:
     bruts = donnees.get("data") if isinstance(donnees, dict) else None
     if not isinstance(bruts, list):
         raise indisponible("Réponse inattendue de Caltrans : API modifiée (voir rag/README.md)")
-    cameras = []
+    candidats = []
     for item in bruts:
         c = item.get("cctv") if isinstance(item, dict) else None
         if not isinstance(c, dict):
@@ -95,7 +134,7 @@ def _telecharger_caltrans() -> list[dict]:
         if not url_video.startswith("https://"):
             continue
         emplacement = c.get("location") or {}
-        cameras.append({
+        candidats.append({
             "id": f"CT7-{c.get('index')}",
             "name": emplacement.get("locationName") or str(c.get("index")),
             "roadwayname": emplacement.get("route"),
@@ -103,9 +142,10 @@ def _telecharger_caltrans() -> list[dict]:
             "nearbyplace": emplacement.get("nearbyPlace"),
             "videourl": url_video,
         })
-        if len(cameras) >= MAX_CAMERAS_CALTRANS:
-            break
-    return cameras
+    vivantes = _filtrer_flux_vivants(candidats)
+    if not vivantes:
+        raise indisponible("Aucune caméra Caltrans ne diffuse en ce moment")
+    return vivantes
 
 
 def _telecharger() -> list[dict]:
@@ -178,3 +218,36 @@ def capture_camera(camera_id: str, duration_seconds: int) -> dict:
         if not images:
             raise indisponible("Le flux de cette caméra ne répond pas : en essayer une autre")
         return max((count_image(str(i), CONFIANCE) for i in images), key=lambda r: len(r["boxes"]))
+
+
+def record_clip(camera_id: str, duration_seconds: int, dest: Path) -> Path:
+    """Enregistre un extrait brut (sans ré-encodage) d'une caméra, pour un comptage vidéo classique.
+
+    Contrairement à capture_camera (images + détection synchrone), l'extrait écrit dans « dest »
+    est ensuite analysé comme une vidéo envoyée par l'utilisateur (ligne de comptage, sens,
+    vidéo annotée) par l'appelant (voir POST /v1/cameras/{id}/record).
+    """
+    if not 10 <= duration_seconds <= 60:
+        raise ValueError("La durée doit être entre 10 et 60 secondes")
+    camera = next((c for c in _cameras() if str(c["id"]) == camera_id), None)
+    if camera is None:
+        raise indisponible("Caméra inconnue ou hors service")
+    import imageio_ffmpeg
+
+    commande = [
+        imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error",
+        "-protocol_whitelist", "https,http,tls,tcp,crypto,hls", "-i", camera["videourl"],
+        "-t", str(duration_seconds), "-an", "-c:v", "copy", str(dest),
+    ]
+    echec = False
+    try:
+        fin = subprocess.run(commande, capture_output=True, text=True, errors="replace",
+                             timeout=duration_seconds * 2 + 30, check=False)
+        if fin.returncode:
+            echec = True
+            journal.warning("ffmpeg : %s", fin.stderr.strip()[-300:])
+    except subprocess.TimeoutExpired:
+        pass  # flux lent : le fichier déjà écrit peut suffire, voir la taille ci-dessous
+    if echec or not dest.is_file() or dest.stat().st_size < TAILLE_MIN_EXTRAIT:
+        raise indisponible("Le flux de cette caméra ne répond pas : en essayer une autre")
+    return dest

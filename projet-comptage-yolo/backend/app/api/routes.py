@@ -28,6 +28,7 @@ from app.api.ratelimit import rate_limit
 from app.api.schemas import (
     CameraCaptureIn,
     CameraOut,
+    CameraRecordIn,
     CountOut,
     DetectionOut,
     JobListOut,
@@ -63,7 +64,9 @@ from app.integrations import (
     count_video,
     list_cameras,
     rag_ask,
+    record_clip,
     transcribe,
+    video_size,
 )
 from app.purge import purge_expired
 
@@ -80,6 +83,9 @@ EXTRA_KEYS = (
 )
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
+CONFIANCE_CAMERA = 0.25  # seuil retenu par Hajar (ml/params.yaml)
+LIGNE_HAUTEUR_PROPORTION = 0.6  # ligne horizontale à 60 % de la hauteur
+LIGNE_MARGE_LARGEUR = 0.05  # de 5 % à 95 % de la largeur
 ALLOWED_MEDIA = {
     ".mp4": "video/mp4",
     ".jpg": "image/jpeg",
@@ -351,6 +357,52 @@ def camera_capture(
         return capture_camera(camera_id, duration)
     except IntegrationUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/cameras/{camera_id}/record", response_model=JobOut, status_code=202)
+def camera_record(
+    camera_id: str,
+    background_tasks: BackgroundTasks,
+    payload: CameraRecordIn | None = None,
+    db: Session = Depends(get_db),
+    user: UserOut = Depends(current_user),
+) -> JobOut:
+    """Enregistre un extrait d'une caméra et l'analyse comme une vidéo : même pipeline (job,
+    progression, vidéo annotée, purge 24 h) que POST /v1/count/video."""
+    duration = payload.duration_seconds if payload is not None else 20
+    try:
+        connue = any(c.id == camera_id for c in list_cameras())
+    except IntegrationUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if not connue:
+        raise HTTPException(status_code=404, detail="Caméra inconnue ou hors service")
+
+    job_id = str(uuid.uuid4())
+    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    dest = MEDIA_DIR / f"{job_id}.mp4"
+    try:
+        record_clip(camera_id, duration, str(dest))
+    except IntegrationUnavailable as exc:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    largeur, hauteur = video_size(str(dest))
+    y = round(hauteur * LIGNE_HAUTEUR_PROPORTION)
+    ligne = [round(largeur * LIGNE_MARGE_LARGEUR), y, round(largeur * (1 - LIGNE_MARGE_LARGEUR)), y]
+
+    job = CountingJob(
+        id=job_id, owner_id=user.id, status=JobStatus.pending.value, model_version="yolo-preentraine"
+    )
+    db.add(job)
+    db.flush()
+    media = MediaFile(owner_id=user.id, path=str(dest), kind="video")
+    db.add(media)
+    db.flush()
+    job.media_id = media.id
+    db.commit()
+    background_tasks.add_task(run_job, job_id, str(dest), ligne, CONFIANCE_CAMERA)
+    background_tasks.add_task(purge_expired)
+    return _job_out(db, job)
 
 
 @router.post("/admin/purge")

@@ -8,6 +8,7 @@ Pydantic, pour que le reste de l'API manipule toujours des objets typés.
 from __future__ import annotations
 
 import importlib
+from pathlib import Path
 
 from app.api.schemas import CameraOut, CountOut, DetectionOut, RagAskOut
 
@@ -102,3 +103,14 @@ def capture_camera(camera_id: str, duration_seconds: int) -> DetectionOut:
     return DetectionOut.model_validate(
         _call("assistant.cameras", "capture_camera", camera_id, duration_seconds)
     )
+
+
+def record_clip(camera_id: str, duration_seconds: int, dest: str) -> str:
+    """Membre 4 : enregistre un extrait brut d'une caméra sur disque (pour un comptage vidéo)."""
+    return str(_call("assistant.cameras", "record_clip", camera_id, duration_seconds, Path(dest)))
+
+
+def video_size(path: str) -> tuple[int, int]:
+    """Membre 1 : largeur, hauteur (pixels) d'une vidéo, pour construire une ligne en pixels."""
+    largeur, hauteur, _fps, _frames = _call("comptage.inference", "lire_infos", path)
+    return largeur, hauteur

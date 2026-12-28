@@ -50,11 +50,16 @@ def api511(monkeypatch):
 @pytest.fixture
 def api_caltrans(monkeypatch):
     monkeypatch.delenv("NY511_API_KEY", raising=False)
-    etat = {"appels": 0, "reponse": lambda r: httpx.Response(200, json=LISTE_CALTRANS, request=r)}
+    url_liste = cameras.URL_CALTRANS.format(district="7")
+    etat = {"appels": 0, "reponse": lambda r: httpx.Response(200, json=LISTE_CALTRANS, request=r),
+            "flux_morts": set()}
 
     def get(url, timeout, **_):
-        etat["appels"] += 1
-        return etat["reponse"](httpx.Request("GET", url))
+        requete = httpx.Request("GET", url)
+        if url == url_liste:
+            etat["appels"] += 1
+            return etat["reponse"](requete)
+        return httpx.Response(404 if url in etat["flux_morts"] else 200, request=requete)
 
     monkeypatch.setattr(httpx, "get", get)
     return etat
@@ -119,6 +124,41 @@ def test_caltrans_en_panne(api_caltrans):
         cameras.list_cameras()
 
 
+def test_caltrans_exclut_les_flux_morts(api_caltrans):
+    """« En service » côté Caltrans n'empêche pas un flux mort (404) : exclu de la liste."""
+    extra = {"data": LISTE_CALTRANS["data"] + [
+        {"cctv": {"index": "400", "inService": "true",
+                  "location": {"locationName": "I-5 : flux mort", "route": "I-5", "direction": "North"},
+                  "imageData": {"streamingVideoURL": "https://wzmedia.dot.ca.gov/D7/CCTV-400.stream/playlist.m3u8"}}},
+    ]}
+    api_caltrans["reponse"] = lambda r: httpx.Response(200, json=extra, request=r)
+    api_caltrans["flux_morts"].add("https://wzmedia.dot.ca.gov/D7/CCTV-400.stream/playlist.m3u8")
+    assert [c["id"] for c in cameras.list_cameras()] == ["CT7-196"]
+
+
+def test_caltrans_plafond_40_flux_vivants(api_caltrans):
+    data = {"data": [
+        {"cctv": {"index": str(i), "inService": "true",
+                  "location": {"locationName": f"Cam {i}", "route": "I-5", "direction": "North"},
+                  "imageData": {"streamingVideoURL": f"https://wzmedia.dot.ca.gov/D7/CCTV-{i}.stream/playlist.m3u8"}}}
+        for i in range(50)
+    ]}
+    api_caltrans["reponse"] = lambda r: httpx.Response(200, json=data, request=r)
+    assert len(cameras.list_cameras()) == 40
+
+
+def test_caltrans_zero_flux_vivant_indisponible(api_caltrans):
+    api_caltrans["flux_morts"].add("https://wzmedia.dot.ca.gov/D7/CCTV-196.stream/playlist.m3u8")
+    with pytest.raises(IntegrationUnavailable, match="Aucune caméra"):
+        cameras.list_cameras()
+
+
+def test_verification_des_flux_hors_limite_10_par_minute(api_caltrans):
+    """Seule la liste compte dans la limite 10 appels/min, pas chaque vérification de flux."""
+    cameras.list_cameras()
+    assert api_caltrans["appels"] == 1
+
+
 @pytest.fixture
 def modele(monkeypatch):
     """Faux modèle de Hajar : la troisième image contient deux véhicules, les autres un."""
@@ -159,3 +199,32 @@ def test_flux_muet_camera_inconnue_duree_invalide(api511, modele, monkeypatch):
         cameras.capture_camera("X1", 20)
     with pytest.raises(ValueError):
         cameras.capture_camera("R11_002", 90)
+
+
+def test_record_clip_ecrit_le_fichier_sans_reencodage(api511, monkeypatch, tmp_path):
+    def run(commande, **k):
+        assert "-c:v" in commande and commande[commande.index("-c:v") + 1] == "copy"
+        Path(commande[-1]).write_bytes(b"x" * 20_000)
+        return subprocess.CompletedProcess(commande, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    dest = tmp_path / "extrait.mp4"
+    assert cameras.record_clip("R11_002", 20, dest) == dest
+    assert dest.is_file()
+
+
+def test_record_clip_fichier_trop_petit_indisponible(api511, monkeypatch, tmp_path):
+    def run(commande, **k):
+        Path(commande[-1]).write_bytes(b"x" * 100)
+        return subprocess.CompletedProcess(commande, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(IntegrationUnavailable, match="flux"):
+        cameras.record_clip("R11_002", 20, tmp_path / "extrait.mp4")
+
+
+def test_record_clip_camera_inconnue_et_duree_invalide(api511, tmp_path):
+    with pytest.raises(IntegrationUnavailable, match="inconnue"):
+        cameras.record_clip("X1", 20, tmp_path / "extrait.mp4")
+    with pytest.raises(ValueError):
+        cameras.record_clip("R11_002", 90, tmp_path / "extrait.mp4")
