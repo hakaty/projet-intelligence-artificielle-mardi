@@ -1,5 +1,7 @@
 # Projet · Comptage de véhicules avec YOLO pré-entraîné
 
+> 📄 **Rapport technique (PDF) : [docs/rapport/Rapport_Comptage_YOLO.pdf](docs/rapport/Rapport_Comptage_YOLO.pdf)**
+
 Sujet n°8 du module *Développement et déploiement d'applications intelligentes* (S2, groupe G2).
 Une API documentée et sécurisée compte les véhicules d'une vidéo ou d'une image (par classe et
 par sens), avec une interface web, des tests, Docker, MLflow/DVC, un déploiement, et en bonus
