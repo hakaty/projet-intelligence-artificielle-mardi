@@ -47,7 +47,7 @@ export function CamerasPage() {
 
   return (
     <>
-      <PageHeader breadcrumb="Analyse / Source 511NY, État de New York" title="Caméras en direct" />
+      <PageHeader breadcrumb="Analyse / Caméras de trafic publiques" title="Caméras en direct" />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section aria-label="Liste des caméras" className="flex flex-col gap-4">
@@ -125,8 +125,8 @@ export function CamerasPage() {
             })}
           </div>
           <p className="m-0 text-xs text-mut">
-            Données : 511NY (NYSDOT). L'API est appelée uniquement par le serveur, 10 appels par minute au plus ;
-            la clé n'est jamais envoyée au navigateur.
+            Données : 511NY (NYSDOT) ou, sans clé, flux publics Caltrans (Californie). L'API est appelée
+            uniquement par le serveur, 10 appels par minute au plus ; aucune clé n'est envoyée au navigateur.
           </p>
         </section>
 

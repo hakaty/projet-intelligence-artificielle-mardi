@@ -36,7 +36,7 @@ async function expectNoSeriousViolations(page: Page, label: string) {
 
 const SCREENS: { path: string; via: (page: Page) => Promise<void> }[] = [
   { path: '/analyse', via: async (page) => login(page) },
-  { path: '/cameras', via: async (page) => page.getByRole('link', { name: 'Caméras 511NY' }).click() },
+  { path: '/cameras', via: async (page) => page.getByRole('link', { name: 'Caméras en direct' }).click() },
   { path: '/historique', via: async (page) => page.getByRole('link', { name: 'Historique' }).click() },
   { path: '/assistant', via: async (page) => page.getByRole('link', { name: 'Assistant' }).click() },
   { path: '/admin/comptes', via: async (page) => page.getByRole('link', { name: 'Comptes' }).click() },

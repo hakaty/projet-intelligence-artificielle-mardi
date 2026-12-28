@@ -11,7 +11,7 @@ def isole(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CORPUS", tmp_path / "pdf")
     monkeypatch.setattr(config, "DONNEES", tmp_path / "data")
     monkeypatch.setattr(corpus_admin, "_etat", dict(corpus_admin._REPOS))
-    monkeypatch.setattr(cameras, "_cache", {"heure": 0.0, "cameras": []})
+    monkeypatch.setattr(cameras, "_cache", {"heure": 0.0, "cameras": [], "source": None})
     cameras._appels.clear()
     for variable in ("NY511_API_KEY", "LLM_API_KEY"):
         monkeypatch.delenv(variable, raising=False)

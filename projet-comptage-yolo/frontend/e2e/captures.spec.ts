@@ -99,7 +99,7 @@ test.describe('captures mobile (390 × 844) — session utilisateur', () => {
 
   test('Mobile_Cameras', async ({ page }) => {
     await loginUser(page)
-    await openMobileDrawerAndGo(page, 'Caméras 511NY')
+    await openMobileDrawerAndGo(page, 'Caméras en direct')
     await heading(page, 'Caméras en direct')
     await page.screenshot({ path: capture('Mobile_Cameras_jour.png') })
     await toggleNightTheme(page)

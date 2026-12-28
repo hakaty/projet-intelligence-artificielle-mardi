@@ -20,7 +20,7 @@ const startsWith = (prefix: string) => (pathname: string) => pathname === prefix
 // car son lien dépend du dernier job terminé.
 const navItemsBeforeResultats: NavItem[] = [
   { to: '/analyse', label: 'Nouvelle analyse', icon: Plus, isActive: startsWith('/analyse') },
-  { to: '/cameras', label: 'Caméras 511NY', icon: Video },
+  { to: '/cameras', label: 'Caméras en direct', icon: Video },
 ]
 const navItemsAfterResultats: NavItem[] = [
   { to: '/historique', label: 'Historique', icon: History },

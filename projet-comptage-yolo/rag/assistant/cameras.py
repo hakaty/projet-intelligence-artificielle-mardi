@@ -1,6 +1,11 @@
-"""Caméras 511NY (Membre 4 · El Mehdi). Cahier des charges : section 2.4, UC17.
+"""Caméras (Membre 4 · El Mehdi). Cahier des charges : section 2.4, UC17.
 
-La clé ne vient QUE de la variable d'environnement NY511_API_KEY : jamais dans Git.
+Deux sources, selon la configuration :
+- 511NY (New York) si NY511_API_KEY est définie. La clé ne vient QUE de cette variable
+  d'environnement : jamais dans Git.
+- Sinon, Caltrans (Californie, district CALTRANS_DISTRICT, défaut "7" = Los Angeles) :
+  caméras publiques, sans clé. Bascule nécessaire car le NYSDOT a suspendu la délivrance
+  de nouvelles clés 511NY.
 Formats : CameraOut et DetectionOut dans backend/app/api/schemas.py.
 """
 import logging
@@ -18,28 +23,32 @@ from .erreurs import indisponible
 
 journal = logging.getLogger(__name__)
 
-URL = "https://511ny.org/api/getcameras"
+URL_511NY = "https://511ny.org/api/getcameras"
+URL_CALTRANS = "https://cwwp2.dot.ca.gov/data/d{district}/cctv/cctvStatusD{district:0>2}.json"
 DUREE_CACHE = 3600
 APPELS_PAR_MINUTE = 10
 CONFIANCE = 0.25  # seuil retenu par Hajar (ml/params.yaml)
 NB_IMAGES = 5  # images analysées par extrait
+MAX_CAMERAS_CALTRANS = 60
 
 _verrou = threading.Lock()
-_cache: dict = {"heure": 0.0, "cameras": []}
+_cache: dict = {"heure": 0.0, "cameras": [], "source": None}
 _appels: deque[float] = deque(maxlen=APPELS_PAR_MINUTE)
 
 
-def _telecharger() -> list[dict]:
-    cle = os.environ.get("NY511_API_KEY", "").strip()
-    if not cle:
-        raise indisponible("Clé 511NY absente : définir NY511_API_KEY")
+def source() -> str:
+    """"511NY" ou "Caltrans" selon la configuration active."""
+    return "511NY" if os.environ.get("NY511_API_KEY", "").strip() else "Caltrans"
+
+
+def _telecharger_511ny(cle: str) -> list[dict]:
     maintenant = time.monotonic()
     if len(_appels) == APPELS_PAR_MINUTE and maintenant - _appels[0] < 60:
         raise indisponible("Limite d'appels 511NY atteinte : réessayer dans une minute")
     _appels.append(maintenant)
     # « from None » partout : l'adresse, donc la clé, ne doit apparaître dans aucun journal.
     try:
-        r = httpx.get(URL, params={"key": cle, "format": "json"}, timeout=60)
+        r = httpx.get(URL_511NY, params={"key": cle, "format": "json"}, timeout=60)
     except httpx.HTTPError as e:
         raise indisponible(f"511NY ne répond pas ({type(e).__name__})") from None
     if r.status_code != 200:
@@ -55,14 +64,64 @@ def _telecharger() -> list[dict]:
             if str(c.get("videourl") or "").startswith("https://") and not c.get("disabled") and not c.get("blocked")]
 
 
+def _telecharger_caltrans() -> list[dict]:
+    maintenant = time.monotonic()
+    if len(_appels) == APPELS_PAR_MINUTE and maintenant - _appels[0] < 60:
+        raise indisponible("Limite d'appels Caltrans atteinte : réessayer dans une minute")
+    _appels.append(maintenant)
+    district = os.environ.get("CALTRANS_DISTRICT", "7").strip() or "7"
+    url = URL_CALTRANS.format(district=district)
+    try:
+        r = httpx.get(url, timeout=60)
+    except httpx.HTTPError as e:
+        raise indisponible(f"Caltrans ne répond pas ({type(e).__name__})") from None
+    if r.status_code != 200:
+        raise indisponible(f"Caltrans a refusé la demande (code {r.status_code})")
+    try:
+        donnees = r.json()
+    except ValueError:
+        donnees = None
+    bruts = donnees.get("data") if isinstance(donnees, dict) else None
+    if not isinstance(bruts, list):
+        raise indisponible("Réponse inattendue de Caltrans : API modifiée (voir rag/README.md)")
+    cameras = []
+    for item in bruts:
+        c = item.get("cctv") if isinstance(item, dict) else None
+        if not isinstance(c, dict):
+            continue
+        if c.get("inService") != "true":
+            continue
+        url_video = str((c.get("imageData") or {}).get("streamingVideoURL") or "")
+        if not url_video.startswith("https://"):
+            continue
+        emplacement = c.get("location") or {}
+        cameras.append({
+            "id": f"CT7-{c.get('index')}",
+            "name": emplacement.get("locationName") or str(c.get("index")),
+            "roadwayname": emplacement.get("route"),
+            "directionoftravel": emplacement.get("direction"),
+            "nearbyplace": emplacement.get("nearbyPlace"),
+            "videourl": url_video,
+        })
+        if len(cameras) >= MAX_CAMERAS_CALTRANS:
+            break
+    return cameras
+
+
+def _telecharger() -> list[dict]:
+    cle = os.environ.get("NY511_API_KEY", "").strip()
+    return _telecharger_511ny(cle) if cle else _telecharger_caltrans()
+
+
 def _cameras() -> list[dict]:
-    """Liste gardée une heure. Si 511NY tombe en panne ensuite, l'ancienne liste sert encore."""
+    """Liste gardée une heure. Si la source tombe en panne ensuite, l'ancienne liste sert encore."""
     with _verrou:
-        if not _cache["cameras"] or time.monotonic() - _cache["heure"] > DUREE_CACHE:
+        src = source()
+        if not _cache["cameras"] or _cache["source"] != src or time.monotonic() - _cache["heure"] > DUREE_CACHE:
             try:
-                _cache.update(cameras=_telecharger(), heure=time.monotonic())
+                _cache.update(cameras=_telecharger(), heure=time.monotonic(), source=src)
             except Exception:
-                if not _cache["cameras"]:
+                if not _cache["cameras"] or _cache["source"] != src:
                     raise
         return _cache["cameras"]
 
@@ -71,7 +130,7 @@ def list_cameras() -> list[dict]:
     """[{"id": "R11_002", "name": "I-495 @ 48th St", "location": "I-495 · Eastbound"}]"""
     return [
         {"id": str(c["id"]), "name": c.get("name") or str(c["id"]),
-         "location": " · ".join(str(c[k]) for k in ("roadwayname", "directionoftravel")
+         "location": " · ".join(str(c[k]) for k in ("roadwayname", "directionoftravel", "nearbyplace")
                                 if c.get(k) and c[k] != "Unknown") or None}
         for c in _cameras()
     ]

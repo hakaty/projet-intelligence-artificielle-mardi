@@ -18,6 +18,20 @@ LISTE = [
     {"ID": "X3", "Name": "Fichier local", "VideoUrl": "file:///etc/passwd"},
 ]
 
+LISTE_CALTRANS = {"data": [
+    {"cctv": {"index": "196", "inService": "true",
+              "location": {"locationName": "I-110 : (196) Avenue 26 Off Ramp", "route": "I-110",
+                            "direction": "South", "nearbyPlace": "Cypress Park", "county": "LOS ANGELES"},
+              "imageData": {"streamingVideoURL": "https://wzmedia.dot.ca.gov/D7/CCTV-196.stream/playlist.m3u8"}}},
+    {"cctv": {"index": "200", "inService": "false",
+              "location": {"locationName": "Hors service", "route": "I-5", "direction": "North",
+                            "nearbyPlace": "X"},
+              "imageData": {"streamingVideoURL": "https://wzmedia.dot.ca.gov/D7/CCTV-200.stream/playlist.m3u8"}}},
+    {"cctv": {"index": "201", "inService": "true",
+              "location": {"locationName": "Flux non https", "route": "I-5", "direction": "North"},
+              "imageData": {"streamingVideoURL": "http://wzmedia.dot.ca.gov/D7/CCTV-201.stream/playlist.m3u8"}}},
+]}
+
 
 @pytest.fixture
 def api511(monkeypatch):
@@ -28,6 +42,19 @@ def api511(monkeypatch):
         etat["appels"] += 1
         assert params["key"] == "cle-de-test"
         return etat["reponse"](httpx.Request("GET", url, params=params))
+
+    monkeypatch.setattr(httpx, "get", get)
+    return etat
+
+
+@pytest.fixture
+def api_caltrans(monkeypatch):
+    monkeypatch.delenv("NY511_API_KEY", raising=False)
+    etat = {"appels": 0, "reponse": lambda r: httpx.Response(200, json=LISTE_CALTRANS, request=r)}
+
+    def get(url, timeout, **_):
+        etat["appels"] += 1
+        return etat["reponse"](httpx.Request("GET", url))
 
     monkeypatch.setattr(httpx, "get", get)
     return etat
@@ -66,8 +93,29 @@ def test_la_cle_n_apparait_jamais_dans_une_erreur(api511):
     assert e.value.__suppress_context__  # la trace n'affiche pas l'erreur d'origine
 
 
-def test_sans_cle():
-    with pytest.raises(IntegrationUnavailable, match="NY511_API_KEY"):
+def test_sans_cle_bascule_caltrans(api_caltrans):
+    assert cameras.source() == "Caltrans"
+    attendu = [{"id": "CT7-196", "name": "I-110 : (196) Avenue 26 Off Ramp",
+                "location": "I-110 · South · Cypress Park"}]
+    assert cameras.list_cameras() == attendu
+    CameraOut.model_validate(attendu[0])
+    assert api_caltrans["appels"] == 1
+
+
+def test_caltrans_normalise_les_champs_et_prefixe_lid(api_caltrans):
+    camera = cameras.list_cameras()[0]
+    assert camera["id"] == "CT7-196"
+    assert camera["location"] == "I-110 · South · Cypress Park"
+
+
+def test_caltrans_filtre_hors_service_et_flux_non_https(api_caltrans):
+    noms = [c["name"] for c in cameras.list_cameras()]
+    assert noms == ["I-110 : (196) Avenue 26 Off Ramp"]
+
+
+def test_caltrans_en_panne(api_caltrans):
+    api_caltrans["reponse"] = lambda r: httpx.Response(500, request=r)
+    with pytest.raises(IntegrationUnavailable):
         cameras.list_cameras()
 
 
