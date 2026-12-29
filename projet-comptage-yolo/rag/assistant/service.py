@@ -3,10 +3,14 @@
 ask() : recherche hybride -> reranker -> seuil d'abstention -> LLM -> vérification des citations.
 Format exact : RagAskOut dans backend/app/api/schemas.py.
 """
+import logging
 import re
+import time
 
 from . import config, index, llm
 from .erreurs import indisponible
+
+journal = logging.getLogger(__name__)
 
 ABSTENTION = "Je n'ai trouvé dans le corpus aucun passage qui réponde précisément à cette question."
 
@@ -42,6 +46,27 @@ def ask(question: str, top_k: int = 5) -> dict:
             for p in cites
         ],
     }
+
+
+def prechauffer() -> None:
+    """Charge l'encodeur et le reranker (téléchargement Hugging Face au premier lancement)
+    avec une recherche factice, sans appeler le LLM.
+
+    Pensé pour tourner dans un thread de fond au démarrage de l'API (voir
+    backend/app/integrations.py) : la première vraie question ne paie plus ce coût. Toute
+    erreur (modèles absents, Qdrant injoignable, corpus non indexé) est avalée : un échec ici
+    ne doit jamais empêcher l'API de démarrer ni de répondre à /health.
+    """
+    debut = time.monotonic()
+    # warning, pas info : les autres modules de l'assistant (cameras.py, llm.py) ne
+    # journalisent qu'à ce niveau, le seul visible dans les logs du conteneur.
+    journal.warning("Préchauffage de l'assistant : démarrage")
+    try:
+        trouver_passages("préchauffage de l'assistant", 1)
+        journal.warning("Préchauffage de l'assistant : terminé en %.1f s", time.monotonic() - debut)
+    except Exception as e:
+        journal.warning("Préchauffage de l'assistant : échec après %.1f s (%s)",
+                        time.monotonic() - debut, type(e).__name__)
 
 
 def separer_contexte(question: str) -> tuple[str, str]:
