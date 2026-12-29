@@ -40,6 +40,8 @@ Le conteneur `api` tourne avec l'utilisateur non-root `appuser` (UID 10001) et d
 `healthcheck` sur `/health` : `docker compose ps` doit afficher `(healthy)` après quelques
 secondes. Les fichiers téléversés et la base SQLite sont persistés dans le volume nommé
 `media` monté sur `/srv/backend/data`, le modèle en lecture seule et le corpus RAG en volume.
+Cache Hugging Face dans le volume media (`HF_HOME`) : les modèles de l'assistant ne sont
+téléchargés qu'une fois ; nginx attend jusqu'à 300 s sur `/api/`.
 
 **Mise à jour d'une base existante :** `init_db()` appelle `_migrer()` au démarrage
 (`backend/app/db.py`). Les bases créées par une version précédente sont mises à jour
