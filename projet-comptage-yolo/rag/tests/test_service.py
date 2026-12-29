@@ -66,6 +66,19 @@ def test_contexte_de_l_analyse_separe_de_la_recherche(corpus, repond):
     assert service.separer_contexte("vitesse ?") == ("", "vitesse ?")
 
 
+def test_prechauffer_avale_les_erreurs(monkeypatch, caplog):
+    """Ni Qdrant, ni le corpus, ni le réseau : prechauffer() ne doit jamais lever."""
+    monkeypatch.setattr(service, "trouver_passages", lambda *a: (_ for _ in ()).throw(RuntimeError("panne")))
+    service.prechauffer()  # ne doit pas lever
+    assert "chec" in caplog.text  # « Préchauffage de l'assistant : échec... »
+
+
+def test_prechauffer_fait_une_recherche_factice_sans_llm(corpus, repond):
+    recus = repond()
+    service.prechauffer()
+    assert recus == []  # aucun appel au LLM
+
+
 def test_corpus_non_indexe(qdrant):
     with pytest.raises(IntegrationUnavailable, match="indexer"):
         service.ask("vitesse ?", 5)

@@ -31,12 +31,28 @@ describe('AssistantPage', () => {
     vi.unstubAllEnvs()
   })
 
-  it('état vide : affiche les suggestions et le champ de question', async () => {
+  it('état vide : bloc centré, suggestions en cartes, champ de question', async () => {
     renderAssistant()
 
     expect(await screen.findByRole('heading', { name: 'Assistant' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Posez une question sur le Code de la route marocain' })).toBeInTheDocument()
     expect(screen.getByLabelText('Votre question')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Limites de vitesse en ville' })).toBeInTheDocument()
+    // Remplace « Priorité au rond-point » (hors corpus avec cette formulation, voir rapport).
+    expect(screen.getByRole('button', { name: 'Distance de sécurité entre véhicules' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Priorité au rond-point' })).not.toBeInTheDocument()
+  })
+
+  it('une question envoyée fait disparaître le bloc vide et les suggestions', async () => {
+    const user = userEvent.setup()
+    const conversation = renderAssistant()
+
+    expect(screen.getByRole('heading', { name: 'Posez une question sur le Code de la route marocain' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Votre question'), 'Les camions peuvent-ils circuler en centre-ville ?')
+    await user.click(screen.getByLabelText('Envoyer'))
+
+    expect(screen.queryByRole('heading', { name: 'Posez une question sur le Code de la route marocain' })).not.toBeInTheDocument()
+    expect(await conversation.findByText(/Art\. 64/, {}, { timeout: 8000 })).toBeInTheDocument()
   })
 
   it(

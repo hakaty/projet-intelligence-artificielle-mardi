@@ -58,6 +58,18 @@ def rag_ask(question: str, top_k: int) -> RagAskOut:
     return RagAskOut.model_validate(_call("assistant.service", "ask", question, top_k))
 
 
+def prechauffer_assistant() -> None:
+    """Membre 4 : charge les modèles de l'assistant en arrière-plan (voir app.api.main.lifespan).
+
+    Le module RAG avale déjà ses propres erreurs (voir assistant.service.prechauffer) ; ne
+    reste que le cas où le module lui-même n'est pas livré.
+    """
+    try:
+        _call("assistant.service", "prechauffer")
+    except IntegrationUnavailable:
+        pass
+
+
 def transcribe(path: str) -> dict:
     """Membre 4 : transcription vocale (le module supprime le fichier)."""
     return _call("assistant.voice", "transcribe", path)

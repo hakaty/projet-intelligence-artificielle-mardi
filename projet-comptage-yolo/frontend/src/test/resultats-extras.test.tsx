@@ -49,4 +49,15 @@ describe('ResultatsPage — avec et sans champs optionnels', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Sens affiché' })).not.toBeInTheDocument()
     expect(screen.getByText('Les deux sens')).toBeInTheDocument()
   })
+
+  it('suggestions assistant : camions, bus et motos détectés → les 3 suggestions réglementaires', async () => {
+    renderResultats('mock-job-carrefour-maarif') // bus:6, truck:10, motorcycle:28
+
+    expect(await screen.findByText('carrefour_maarif.mp4')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Quelle est la catégorie de permis pour les poids lourds/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Port du casque pour les motocyclistes/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Quelle est la vitesse maximale en agglomération/ })).toBeInTheDocument()
+    // L'ancienne question hors corpus (toujours une abstention) n'est plus proposée.
+    expect(screen.queryByText(/Que peux-tu me dire sur les/)).not.toBeInTheDocument()
+  })
 })

@@ -4,10 +4,12 @@ import { useLocation } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { useAskRag } from '@/api/rag'
 import type { SourceOutWithExtras } from '@/api/types'
+import { AssistantEmptyState } from '@/components/assistant/assistant-empty-state'
 import { Composer } from '@/components/assistant/composer'
 import { ConversationSidebar, type ConversationSummary } from '@/components/assistant/conversation-sidebar'
 import { LinkedAnalysisCard } from '@/components/assistant/linked-analysis-card'
 import { AssistantBubble, UserBubble, type AssistantMessageData, type ChatMessage } from '@/components/assistant/message'
+import { ThinkingBubble } from '@/components/assistant/thinking-bubble'
 import { PageHeader } from '@/components/layout/page-header'
 
 interface Conversation {
@@ -26,7 +28,11 @@ interface AssistantNavState {
   context?: LinkedAnalysis
 }
 
-const SUGGESTIONS = ['Limites de vitesse en ville', 'Priorité au rond-point', 'Catégories de permis poids lourd']
+// « Priorité au rond-point » remplacée : aucun article du corpus ne l'utilise mot pour mot,
+// seulement « carrefour à sens giratoire » (voir rag/assistant/index.py, _etendre) ; la note
+// reste en-dessous du seuil d'abstention pour cette formulation précise. Les trois questions
+// ci-dessous ont été vérifiées (score du reranker et réponse sourcée, voir le rapport).
+const SUGGESTIONS = ['Limites de vitesse en ville', 'Distance de sécurité entre véhicules', 'Catégories de permis poids lourd']
 
 function makeId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `id-${Math.random().toString(36).slice(2)}`
@@ -161,30 +167,24 @@ export function AssistantPage() {
             />
           )}
 
-          <div className="flex flex-1 flex-col gap-5 py-2">
-            {active?.messages.map((message) =>
-              message.role === 'user' ? (
-                <UserBubble key={message.id} text={message.text} />
-              ) : (
-                <AssistantBubble key={message.id} message={message} />
-              ),
-            )}
-          </div>
+          {active ? (
+            <div className="flex flex-1 flex-col gap-5 py-2">
+              {active.messages.map((message) =>
+                message.role === 'user' ? (
+                  <UserBubble key={message.id} text={message.text} />
+                ) : (
+                  <AssistantBubble key={message.id} message={message} />
+                ),
+              )}
+              {askMutation.isPending && <ThinkingBubble />}
+            </div>
+          ) : (
+            <AssistantEmptyState suggestions={SUGGESTIONS} onPick={(label) => setDraft(`${label} ?`)} />
+          )}
 
           <div aria-live="polite" className="sr-only">
             {announcement}
           </div>
-
-          {askMutation.isPending && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex items-center gap-2.5 rounded-control px-3.5 py-2.5 text-[13px]"
-              style={{ background: 'var(--lanes)' }}
-            >
-              Recherche dans les documents…
-            </div>
-          )}
 
           {pendingError && (
             <div role="alert" className="flex items-center gap-3 rounded-control border border-ln bg-s1 px-3.5 py-2.5 text-[13px]">
@@ -196,19 +196,6 @@ export function AssistantPage() {
               </button>
             </div>
           )}
-
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((label) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setDraft(`${label} ?`)}
-                className="min-h-10 rounded-full border border-ls bg-s1 px-3.5 text-[13px] font-semibold"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
 
           <Composer draft={draft} onDraftChange={setDraft} onSend={handleSend} sending={askMutation.isPending} />
 

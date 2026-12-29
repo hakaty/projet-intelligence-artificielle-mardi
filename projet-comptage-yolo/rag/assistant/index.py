@@ -17,6 +17,25 @@ _VIDES = set(
     ["a", "à", "au", "aux", "avec", "ce", "ces", "cet", "cette", "ci", "d", "dans", "de", "des", "du", "elle", "elles", "en", "est", "et", "etre", "être", "eux", "il", "ils", "j", "je", "l", "la", "le", "les", "leur", "leurs", "lui", "ma", "mais", "me", "mes", "mon", "n", "ne", "nos", "notre", "nous", "on", "ou", "où", "par", "pas", "pour", "qu", "que", "quel", "quelle", "quelles", "quels", "qui", "quoi", "s", "sa", "sans", "se", "ses", "si", "son", "sont", "sur", "t", "ta", "te", "tes", "ton", "tu", "un", "une", "vos", "votre", "vous", "y"]
 )
 
+# Langage courant -> vocabulaire officiel du Code de la route. Ajouté à la REQUÊTE seulement
+# (jamais au corpus ni à l'indexation) : « rond-point » n'apparaît jamais dans le corpus,
+# seulement « carrefour à sens giratoire » — sans l'expansion, le reranker note l'article
+# pertinent (Décret 2-10-420, Art. 37) à 0.05 (abstention), avec à 0.99 (voir rag/eval : sur
+# les 50 questions, aucune régression de recall@5/MRR). Voir _etendre().
+# D'autres synonymes évidents (« poids lourd », « feu rouge ») ont été mesurés puis écartés :
+# soit déjà bien retrouvés sans expansion, soit une régression (« feu rouge » tire la
+# recherche vers les articles qui décrivent le signal plutôt que celui qui fixe l'amende).
+SYNONYMES_REQUETE = {
+    "rond-point": "carrefour à sens giratoire, giratoire",
+}
+
+
+def _etendre(question: str) -> str:
+    """Ajoute le vocabulaire officiel correspondant à chaque synonyme courant trouvé dans la requête."""
+    minuscule = question.lower()
+    ajouts = [officiel for familier, officiel in SYNONYMES_REQUETE.items() if familier in minuscule]
+    return f"{question} {' '.join(ajouts)}" if ajouts else question
+
 
 # --- Modèles -----------------------------------------------------------------
 
@@ -181,6 +200,7 @@ def rechercher(question: str, limite: int = config.CANDIDATS, hybride: bool = Tr
     """Les passages les plus proches. hybride=False : vecteurs seuls (approche A)."""
     from qdrant_client import models as q
 
+    question = _etendre(question)
     dense = encoder([question])[0]
     if hybride:
         reponse = client().query_points(
@@ -201,5 +221,5 @@ def reclasser(question: str, passages: list[dict]) -> list[dict]:
     """Trie les passages avec le reranker ; « score » devient sa note entre 0 et 1."""
     if not passages:
         return []
-    notes = noter(question, [f"{p['contexte']}\n{p['texte']}" for p in passages])
+    notes = noter(_etendre(question), [f"{p['contexte']}\n{p['texte']}" for p in passages])
     return sorted(({**p, "score": n} for p, n in zip(passages, notes)), key=lambda p: -p["score"])

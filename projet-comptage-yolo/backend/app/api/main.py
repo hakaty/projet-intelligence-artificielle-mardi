@@ -3,6 +3,8 @@
 Lancement : python -m uvicorn app.api.main:app --reload
 Documentation interactive : http://localhost:8000/docs
 """
+import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -21,6 +23,7 @@ from app.api.security import (
     seed_users,
 )
 from app.db import SessionLocal, get_db, init_db
+from app.integrations import prechauffer_assistant
 from app.purge import purge_expired
 
 VERSION = "0.1.0"
@@ -33,6 +36,10 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         seed_users(db)
     purge_expired()
+    # Thread démon : ne bloque jamais le démarrage ni /health. ASSISTANT_PRECHAUFFAGE=0
+    # le désactive (tests, CI) pour qu'aucun test ne télécharge de modèle.
+    if os.environ.get("ASSISTANT_PRECHAUFFAGE", "1") != "0":
+        threading.Thread(target=prechauffer_assistant, daemon=True).start()
     yield
 
 

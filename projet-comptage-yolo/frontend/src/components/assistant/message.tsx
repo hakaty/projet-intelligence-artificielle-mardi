@@ -20,7 +20,7 @@ export interface UserMessageData {
 
 export type ChatMessage = UserMessageData | AssistantMessageData
 
-function AssistantMark() {
+export function AssistantMark() {
   return (
     <span
       aria-hidden="true"

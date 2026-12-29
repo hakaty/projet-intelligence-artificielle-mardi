@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { RoadScene } from '@/components/ui/road-scene'
 import { Sep } from '@/components/ui/sep'
+import { buildAssistantSuggestions } from '@/lib/assistant-suggestions'
 import { classColorVar, classLabel, toVehicleClass } from '@/lib/classes'
 import { baseExportName, downloadBlob, downloadText } from '@/lib/download'
 import { resolveJobDisplayMeta } from '@/lib/job-display-meta'
@@ -96,8 +97,8 @@ export function ResultatsPage() {
     downloadText(`${baseExportName(meta!.fileName)}.csv`, buildResultCsv(result), 'text/csv')
   }
 
-  const assistantQuestion = `Que peux-tu me dire sur les ${result.total} véhicules comptés dans ${meta.fileName} ?`
   const assistantContextSummary = `${result.total} véhicule${result.total > 1 ? 's' : ''} comptés, dont ${result.by_direction.in} dans le sens 1`
+  const assistantSuggestions = buildAssistantSuggestions(result.by_class)
 
   return (
     <>
@@ -278,19 +279,28 @@ export function ResultatsPage() {
           ) : (
             <ClassDistributionChart byClass={result.by_class} />
           )}
-          <Link
-            to="/assistant"
-            state={{ prefill: assistantQuestion, context: { fileName: meta.fileName, summary: assistantContextSummary } }}
-            className="flex items-center gap-3 rounded-control border border-ln p-3.5 text-ink no-underline hover:bg-s2"
-          >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-lanes text-lanek">
-              <MessageSquare aria-hidden="true" size={18} />
-            </span>
-            <span className="flex flex-col">
-              <span className="text-[13px] font-semibold">Interroger l'assistant sur ces résultats</span>
-              <span className="text-xs text-mut">{assistantQuestion}</span>
-            </span>
-          </Link>
+          <div className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold">Interroger l'assistant sur ces résultats</span>
+            {assistantSuggestions.map((suggestion) => (
+              <Link
+                key={suggestion.question}
+                to="/assistant"
+                state={{
+                  prefill: suggestion.question,
+                  context: { fileName: meta.fileName, summary: assistantContextSummary },
+                }}
+                className="flex items-center gap-3 rounded-control border border-ln p-3.5 text-ink no-underline hover:bg-s2"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-lanes text-lanek">
+                  <MessageSquare aria-hidden="true" size={18} />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-[13px] font-semibold">{suggestion.label}</span>
+                  <span className="text-xs text-mut">{suggestion.question}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       </div>
 

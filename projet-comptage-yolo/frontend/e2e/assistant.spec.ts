@@ -51,7 +51,7 @@ test('depuis Résultats : carte « Lié à l\'analyse », question pré-remplie'
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page).toHaveURL(/\/resultats\/mock-job-carrefour-maarif$/)
 
-  await page.getByRole('link', { name: /Interroger l'assistant sur ces résultats/ }).click()
+  await page.getByRole('link', { name: /Vitesse maximale en agglomération/ }).click()
   await expect(page).toHaveURL(/\/assistant$/)
 
   await expect(page.getByText('carrefour_maarif.mp4', { exact: true })).toBeVisible()
